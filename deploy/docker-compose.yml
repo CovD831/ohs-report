@@ -1,0 +1,50 @@
+services:
+  ehs-workbench:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: ehs-workbench:latest
+    container_name: ehs-workbench
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      EHS_DATA_DIR: /app/data
+      EHS_STANDARDS_KB_PATH: /app/data/knowledge/standards_kb.sqlite
+    volumes:
+      # 宿主机持久化工作台项目状态、上传原件、导出 .docx 及 LLM 缓存
+      - ../data/workspace:/app/data/workspace
+      # 宿主机持久化经验飞轮沉淀库（可读写）
+      - ../data/knowledge/experience_flywheel.sqlite:/app/data/knowledge/experience_flywheel.sqlite
+      # 权威国家/行业标准知识库严格只读保护（永不允许容器内改写）
+      - ../data/knowledge/standards_kb.sqlite:/app/data/knowledge/standards_kb.sqlite:ro
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: ehs-caddy
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      ehs-workbench:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:

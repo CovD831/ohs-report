@@ -1,0 +1,27 @@
+# ============================================================================
+# Caddy v2 自动 HTTPS 反向代理配置
+# - 通过环境变量 {$EHS_DOMAIN:localhost} 自动签发并续期 Let's Encrypt 证书
+# - 支持 200MB 大型可研 PDF / ZIP 收资包上传与长耗时后台请求（300s 超时）
+# ============================================================================
+{$EHS_DOMAIN:localhost} {
+	encode zstd gzip
+
+	request_body {
+		max_size 200MB
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy ehs-workbench:8000 {
+		transport http {
+			dial_timeout 10s
+			read_timeout 300s
+			write_timeout 300s
+		}
+	}
+}

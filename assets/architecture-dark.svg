@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="240" viewBox="0 0 900 240" role="img" aria-label="OHS-Report Deterministic-First Architecture">
+  <rect x="1" y="1" width="898" height="238" rx="14" fill="#0d1117" stroke="#263143" stroke-width="1.5"/>
+  <text x="32" y="34" fill="#79c0ff" font-family="'SFMono-Regular', Consolas, monospace" font-size="11.5" letter-spacing="1">EHS / OHS EVALUATION ENGINE · DETERMINISTIC-FIRST + COORDINATE PROVENANCE</text>
+
+  <rect x="28" y="56" width="186" height="148" rx="10" fill="#131922" stroke="#2d3b4e"/>
+  <text x="42" y="80" fill="#8b949e" font-family="'SFMono-Regular', Consolas, monospace" font-size="10.5">01 · INGESTION</text>
+  <text x="42" y="104" fill="#f0f6fc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700">Raw Materials</text>
+  <text x="42" y="128" fill="#c9d1d9" font-family="'SFMono-Regular', Consolas, monospace" font-size="11">PDF · DOCX · MSDS</text>
+  <text x="42" y="148" fill="#c9d1d9" font-family="'SFMono-Regular', Consolas, monospace" font-size="11">Feasibility / Lab</text>
+  <text x="42" y="168" fill="#c9d1d9" font-family="'SFMono-Regular', Consolas, monospace" font-size="11">Equipment &amp; Staff</text>
+  <text x="42" y="190" fill="#58a6ff" font-family="'SFMono-Regular', Consolas, monospace" font-size="10">Page/Table Coords</text>
+
+  <line x1="214" y1="130" x2="238" y2="130" stroke="#58a6ff" stroke-width="2"/>
+  <polygon points="238,125 247,130 238,135" fill="#58a6ff"/>
+
+  <rect x="248" y="56" width="194" height="148" rx="10" fill="#131922" stroke="#2d3b4e"/>
+  <text x="262" y="80" fill="#8b949e" font-family="'SFMono-Regular', Consolas, monospace" font-size="10.5">02 · SSOT GRAPH</text>
+  <text x="262" y="104" fill="#f0f6fc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700">CanonicalGraph</text>
+  <text x="262" y="128" fill="#c9d1d9" font-family="'SFMono-Regular', Consolas, monospace" font-size="11">Pydantic v2 Schema</text>
+  <text x="262" y="148" fill="#3fb950" font-family="'SFMono-Regular', Consolas, monospace" font-size="11">TracedValue&lt;T&gt;</text>
+  <text x="262" y="168" fill="#8b949e" font-family="'SFMono-Regular', Consolas, monospace" font-size="10">VERIFIED | DERIVED</text>
+  <text x="262" y="190" fill="#d29922" font-family="'SFMono-Regular', Consolas, monospace" font-size="10">PENDING_SUPPLEMENT</text>
+
+  <line x1="442" y1="130" x2="466" y2="130" stroke="#3fb950" stroke-width="2"/>
+  <polygon points="466,125 475,130 466,135" fill="#3fb950"/>
+
+  <rect x="476" y="56" width="196" height="148" rx="10" fill="#131922" stroke="#238636"/>
+  <text x="490" y="80" fill="#3fb950" font-family="'SFMono-Regular', Consolas, monospace" font-size="10.5">03 · DETERMINISTIC</text>
+  <text x="490" y="104" fill="#f0f6fc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700">Rules + SQLite KB</text>
+  <text x="490" y="128" fill="#c9d1d9" font-family="'SFMono-Regular', Consolas, monospace" font-size="11">2,229 Standards</text>
+  <text x="490" y="148" fill="#c9d1d9" font-family="'SFMono-Regular', Consolas, monospace" font-size="11">638 OEL · 3,001 GHS</text>
+  <text x="490" y="168" fill="#c9d1d9" font-family="'SFMono-Regular', Consolas, monospace" font-size="11">1,060 IARC · 27 Tables</text>
+  <text x="490" y="190" fill="#3fb950" font-family="'SFMono-Regular', Consolas, monospace" font-size="10">Zero LLM Math</text>
+
+  <line x1="672" y1="130" x2="696" y2="130" stroke="#a371f7" stroke-width="2"/>
+  <polygon points="696,125 705,130 696,135" fill="#a371f7"/>
+
+  <rect x="706" y="56" width="166" height="148" rx="10" fill="#131922" stroke="#2d3b4e"/>
+  <text x="720" y="80" fill="#a371f7" font-family="'SFMono-Regular', Consolas, monospace" font-size="10.5">04 · PROSE &amp; UI</text>
+  <text x="720" y="104" fill="#f0f6fc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700">Gate &amp; Export</text>
+  <text x="720" y="128" fill="#c9d1d9" font-family="'SFMono-Regular', Consolas, monospace" font-size="11">Numeric Audit Gate</text>
+  <text x="720" y="148" fill="#c9d1d9" font-family="'SFMono-Regular', Consolas, monospace" font-size="11">Constrained Prose</text>
+  <text x="720" y="168" fill="#c9d1d9" font-family="'SFMono-Regular', Consolas, monospace" font-size="11">Formatted .docx</text>
+  <text x="720" y="190" fill="#a371f7" font-family="'SFMono-Regular', Consolas, monospace" font-size="10">React 4-Stage UI</text>
+</svg>

@@ -1,0 +1,2463 @@
+{
+  "示例化工A--预评（备案稿7-31）.docx": {
+    "file": "示例化工A--预评（备案稿7-31）.docx",
+    "section_breaks_count": 5,
+    "has_landscape_sections": false,
+    "sections_sample": [
+      {
+        "section_index": 0,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "",
+        "header_has_border_or_table": true,
+        "footer_text": "",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 1,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "",
+        "header_has_border_or_table": true,
+        "footer_text": "",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 2,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "示例材料A(苏州)有限公司年产27080吨高性能光固化涂料材料、2748吨副产品粗碱扩建及3612吨副产品粗碱改造（淘汰副产品硫酸钠1149.11吨、硫代硫酸钠2462.9吨）项目职业病危害预评价报告书                Y2",
+        "header_has_border_or_table": true,
+        "footer_text": "江苏宁大卫防检测技术有限公司常熟分公司",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 3,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.24,
+          "bottom": 2.24,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "示例材料A(苏州)有限公司年产27080吨高性能光固化涂料材料、2748吨副产品粗碱扩建及3612吨副产品粗碱改造（淘汰副产品硫酸钠1149.11吨、硫代硫酸钠2462.9吨）项目职业病危害预评价报告书                Y2",
+        "header_has_border_or_table": true,
+        "footer_text": "江苏宁大卫防检测技术有限公司常熟分公司",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 4,
+        "orientation": "portrait",
+        "size_cm": [
+          20.9,
+          29.6
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "",
+        "header_has_border_or_table": true,
+        "footer_text": "",
+        "footer_has_page_num_field": false
+      }
+    ],
+    "front_matter_sample": [
+      {
+        "text": "示例材料A（苏州）有限公司",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "年产27080吨高性能光固化涂料材料、2748吨副产品粗碱扩建及3612吨副产品粗碱改造（淘汰副产品硫酸钠1149.11吨、硫代硫酸钠2462.9吨）项目",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": 18.0,
+        "bold": true
+      },
+      {
+        "text": "职业病危害预评价报告书",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "（备案稿）",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "报告书编号：Y2023-002",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": 16.0,
+        "bold": true
+      },
+      {
+        "text": "江苏宁大卫防检测技术有限公司常熟分公司",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": 18.0,
+        "bold": true
+      },
+      {
+        "text": "二〇二三年七月",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": 16.0,
+        "bold": true
+      },
+      {
+        "text": "声  明",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": null,
+        "bold": true
+      },
+      {
+        "text": "江苏宁大卫防检测技术有限公司常熟分公司遵守国家有关法律、法规、标准，在示例材料A（苏州）有限公司年产27080吨高性能光固化涂料材料、2748吨副产品粗碱扩建",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "评价机构名称：江苏宁大卫防检测技术有限公司常熟分公司",
+        "style": "Normal",
+        "align": "end",
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "法人代表：",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "目  录",
+        "style": "toc 1",
+        "align": "center",
+        "eastAsia_font": "FangSong",
+        "size_pt": 14.0,
+        "bold": false
+      },
+      {
+        "text": "1 建设项目概况",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": null,
+        "bold": true
+      },
+      {
+        "text": "1.1 基本情况",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": null,
+        "bold": true
+      },
+      {
+        "text": "项目名称：年产27080吨高性能光固化涂料材料、2748吨副产品粗碱扩建及3612吨副产品粗碱改造（淘汰副产品硫酸钠1149.11吨、硫代硫酸钠2462.9吨）",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "项目性质：扩建",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "项目总投资：25000万元",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "建设规模及内容：项目购置酯化槽、纯化槽等进口设备27台（套），真空除沫器等国产设备123台（套），淘汰二氧化硫发生系统等设备。利用原有丙烯酸储罐等设备。新建自动",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "占地面积：在现有厂区内改扩建，新增建筑面积约㎡，不新增用地。",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "行业类别：基础化学原料制造（C261）",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;FangSong",
+        "size_pt": null,
+        "bold": false
+      }
+    ],
+    "top_styles": {
+      "Normal": [
+        [
+          "ea=仿宋_GB2312;FangSong|ascii=None|pt=14.0|bold=None|line=490(exact)|bef=None|aft=None",
+          543
+        ],
+        [
+          "ea=仿宋_GB2312;FangSong|ascii=None|pt=14.0|bold=True|line=490(exact)|bef=None|aft=None",
+          156
+        ]
+      ],
+      "toc 1": [
+        [
+          "ea=FangSong|ascii=None|pt=14.0|bold=None|line=None(None)|bef=None|aft=None",
+          1
+        ]
+      ],
+      "样式 首行缩进:  2 字符": [
+        [
+          "ea=FangSong|ascii=None|pt=12.0|bold=None|line=500(exact)|bef=None|aft=None",
+          2
+        ]
+      ],
+      "Body Text": [
+        [
+          "ea=仿宋_GB2312;FangSong|ascii=Times New Roman|pt=14.0|bold=None|line=490(exact)|bef=None|aft=None",
+          3
+        ],
+        [
+          "ea=仿宋_GB2312;FangSong|ascii=None|pt=14.0|bold=None|line=490(exact)|bef=None|aft=None",
+          1
+        ]
+      ],
+      "註解文字": [
+        [
+          "ea=仿宋_GB2312;FangSong|ascii=None|pt=None|bold=None|line=490(exact)|bef=None|aft=None",
+          1
+        ]
+      ],
+      "純文字": [
+        [
+          "ea=仿宋_GB2312;FangSong|ascii=Times New Roman|pt=None|bold=None|line=490(exact)|bef=None|aft=None",
+          23
+        ],
+        [
+          "ea=FangSong|ascii=Times New Roman|pt=14.0|bold=None|line=490(exact)|bef=None|aft=None",
+          1
+        ]
+      ],
+      "本文第一層縮排 2": [
+        [
+          "ea=None|ascii=None|pt=14.0|bold=None|line=None(None)|bef=None|aft=None",
+          3
+        ],
+        [
+          "ea=None|ascii=None|pt=12.0|bold=None|line=None(None)|bef=None|aft=None",
+          1
+        ]
+      ],
+      "报告正文": [
+        [
+          "ea=仿宋_GB2312;FangSong|ascii=Times New Roman|pt=14.0|bold=None|line=None(None)|bef=None|aft=None",
+          9
+        ]
+      ],
+      "內文 (Web)": [
+        [
+          "ea=仿宋_GB2312;FangSong|ascii=Times New Roman|pt=14.0|bold=None|line=360(auto)|bef=0.0|aft=0.0",
+          3
+        ]
+      ]
+    },
+    "body_font_top": [
+      [
+        "ea=仿宋_GB2312;FangSong|ascii=None|pt=14.0",
+        307
+      ],
+      [
+        "ea=仿宋_GB2312;FangSong|ascii=Times New Roman|pt=14.0",
+        63
+      ],
+      [
+        "ea=FangSong|ascii=Times New Roman|pt=14.0",
+        17
+      ]
+    ],
+    "body_spacing_top": [
+      [
+        "line=490(exact)|bef=None|aft=None",
+        370
+      ],
+      [
+        "line=500(exact)|bef=None|aft=None",
+        9
+      ],
+      [
+        "line=None(None)|bef=None|aft=None",
+        5
+      ]
+    ],
+    "body_indent_top": [
+      [
+        "firstLineChars=200|firstLinePt=None",
+        355
+      ],
+      [
+        "firstLineChars=None|firstLinePt=None",
+        17
+      ],
+      [
+        "firstLineChars=196|firstLinePt=None",
+        17
+      ]
+    ],
+    "table_borders_top": [
+      [
+        "{}",
+        25
+      ]
+    ],
+    "table_fonts_top": [
+      [
+        "ea=FangSong|pt=10.5|bold=None",
+        98
+      ],
+      [
+        "ea=FangSong|pt=10.5|bold=True",
+        57
+      ],
+      [
+        "ea=仿宋_GB2312;FangSong|pt=10.5|bold=None",
+        43
+      ],
+      [
+        "ea=仿宋_GB2312;FangSong|pt=10.5|bold=True",
+        32
+      ]
+    ],
+    "table_header_shading_top": [],
+    "table_row_height_top": [
+      [
+        "17.0pt(atLeast)",
+        17
+      ],
+      [
+        "34.0pt(atLeast)",
+        2
+      ],
+      [
+        "22.7pt(atLeast)",
+        1
+      ],
+      [
+        "19.9pt(atLeast)",
+        1
+      ]
+    ]
+  },
+  "示例胶粘剂D--职业卫生预评（备案稿）0510.docx": {
+    "file": "示例胶粘剂D--职业卫生预评（备案稿）0510.docx",
+    "section_breaks_count": 5,
+    "has_landscape_sections": false,
+    "sections_sample": [
+      {
+        "section_index": 0,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "",
+        "header_has_border_or_table": true,
+        "footer_text": "",
+        "footer_has_page_num_field": false
+      },
+      {
+        "section_index": 1,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "",
+        "header_has_border_or_table": true,
+        "footer_text": "",
+        "footer_has_page_num_field": false
+      },
+      {
+        "section_index": 2,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "示例胶粘剂D粘合剂有限公司年产70吨聚氨酯热熔胶产品扩建项目职业病危害预评价报告书",
+        "header_has_border_or_table": true,
+        "footer_text": "江苏宁大卫防检测技术有限公司常熟分公司",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 3,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "示例胶粘剂D粘合剂有限公司年产70吨聚氨酯热熔胶产品扩建项目职业病危害预评价报告书",
+        "header_has_border_or_table": true,
+        "footer_text": "江苏宁大卫防检测技术有限公司常熟分公司",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 4,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "",
+        "header_has_border_or_table": true,
+        "footer_text": "",
+        "footer_has_page_num_field": false
+      }
+    ],
+    "front_matter_sample": [
+      {
+        "text": "示例胶粘剂D粘合剂有限公司年产70吨",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "聚氨酯热熔胶产品扩建项目",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "职业病危害预评价报告书",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "（备案稿）",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "江苏宁大卫防检测技术有限公司常熟分公司",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": 18.0,
+        "bold": true
+      },
+      {
+        "text": "二〇二四年二月",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": 16.0,
+        "bold": true
+      },
+      {
+        "text": "声  明",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": true
+      },
+      {
+        "text": "江苏宁大卫防检测技术有限公司常熟分公司遵守国家有关法律、法规，在示例胶粘剂D粘合剂有限公司年产70吨聚氨酯热熔胶产品扩建项目职业病危害预评价过程坚持客观、真实、公",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "评价机构名称：江苏宁大卫防检测技术有限公司常熟分公司",
+        "style": "Normal",
+        "align": "end",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "评价机构负责人：",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "目  录",
+        "style": "toc 1",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": 14.0,
+        "bold": false
+      },
+      {
+        "text": "1 建设项目概况",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": true
+      },
+      {
+        "text": "1.1 基本情况",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": true
+      },
+      {
+        "text": "项目名称：年产70吨聚氨酯热熔胶产品扩建项目",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "项目性质：扩建",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "投资规模：556.8万元，职业病防护设施拟投入10万",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "生产规模：年产70吨聚氨酯热熔胶",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "拟建地点：常熟经济技术开发区兴港路15-9号",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "建设单位：示例胶粘剂D粘合剂有限公司",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "劳动定员：新增50人，年工作时间300天，三班倒，每班8h，年工作时间7200h",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      }
+    ],
+    "top_styles": {
+      "Normal": [
+        [
+          "ea=仿宋_GB2312;仿宋|ascii=None|pt=14.0|bold=None|line=490(exact)|bef=None|aft=None",
+          408
+        ],
+        [
+          "ea=仿宋_GB2312;仿宋|ascii=None|pt=14.0|bold=True|line=490(exact)|bef=None|aft=None",
+          156
+        ]
+      ],
+      "toc 1": [
+        [
+          "ea=仿宋_GB2312;仿宋|ascii=None|pt=14.0|bold=None|line=None(None)|bef=None|aft=None",
+          1
+        ]
+      ],
+      "Heading 2": [
+        [
+          "ea=仿宋|ascii=Times New Roman|pt=14.0|bold=True|line=490(exact)|bef=None|aft=None",
+          1
+        ]
+      ],
+      "正文首行缩进 2": [
+        [
+          "ea=仿宋_GB2312;仿宋|ascii=None|pt=14.0|bold=None|line=None(None)|bef=None|aft=None",
+          4
+        ],
+        [
+          "ea=仿宋|ascii=None|pt=12.0|bold=None|line=None(None)|bef=0.0|aft=0.0",
+          1
+        ]
+      ]
+    },
+    "body_font_top": [
+      [
+        "ea=仿宋_GB2312;仿宋|ascii=None|pt=14.0",
+        227
+      ],
+      [
+        "ea=仿宋|ascii=None|pt=14.0",
+        3
+      ],
+      [
+        "ea=仿宋_GB2312;仿宋|ascii=None|pt=10.5",
+        1
+      ]
+    ],
+    "body_spacing_top": [
+      [
+        "line=490(exact)|bef=None|aft=None",
+        210
+      ],
+      [
+        "line=None(None)|bef=None|aft=None",
+        9
+      ],
+      [
+        "line=460(exact)|bef=None|aft=None",
+        7
+      ]
+    ],
+    "body_indent_top": [
+      [
+        "firstLineChars=200|firstLinePt=None",
+        193
+      ],
+      [
+        "firstLineChars=None|firstLinePt=None",
+        14
+      ],
+      [
+        "firstLineChars=196|firstLinePt=None",
+        10
+      ]
+    ],
+    "table_borders_top": [
+      [
+        "{}",
+        25
+      ]
+    ],
+    "table_fonts_top": [
+      [
+        "ea=仿宋_GB2312;仿宋|pt=10.5|bold=None",
+        89
+      ],
+      [
+        "ea=仿宋_GB2312;仿宋|pt=10.5|bold=True",
+        57
+      ],
+      [
+        "ea=仿宋|pt=10.5|bold=None",
+        52
+      ],
+      [
+        "ea=仿宋|pt=10.5|bold=True",
+        28
+      ]
+    ],
+    "table_header_shading_top": [],
+    "table_row_height_top": [
+      [
+        "17.0pt(atLeast)",
+        18
+      ],
+      [
+        "22.7pt(atLeast)",
+        2
+      ],
+      [
+        "24.0pt(atLeast)",
+        1
+      ],
+      [
+        "13.5pt(atLeast)",
+        1
+      ]
+    ]
+  },
+  "示例自动化制造有限公司  新建项目 职业卫生预评（备案稿）.docx": {
+    "file": "示例自动化制造有限公司  新建项目 职业卫生预评（备案稿）.docx",
+    "section_breaks_count": 5,
+    "has_landscape_sections": false,
+    "sections_sample": [
+      {
+        "section_index": 0,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "",
+        "header_has_border_or_table": true,
+        "footer_text": "",
+        "footer_has_page_num_field": false
+      },
+      {
+        "section_index": 1,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "示例自动化制造有限公司新建塑料载带生产项目职业病危害预评价报告书",
+        "header_has_border_or_table": true,
+        "footer_text": "",
+        "footer_has_page_num_field": false
+      },
+      {
+        "section_index": 2,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "示例自动化制造有限公司新建塑料载带生产项目职业病危害预评价报告书",
+        "header_has_border_or_table": true,
+        "footer_text": "江苏宁大卫防检测技术有限公司常熟分公司",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 3,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "示例自动化制造有限公司新建塑料载带生产项目职业病危害预评价报告书",
+        "header_has_border_or_table": true,
+        "footer_text": "江苏宁大卫防检测技术有限公司常熟分公司",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 4,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "",
+        "header_has_border_or_table": true,
+        "footer_text": "",
+        "footer_has_page_num_field": false
+      }
+    ],
+    "front_matter_sample": [
+      {
+        "text": "示例自动化制造有限公司",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "新建塑料载带生产项目",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "职业病危害预评价报告书",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "（备案稿）",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "江苏宁大卫防检测技术有限公司常熟分公司",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋",
+        "size_pt": 18.0,
+        "bold": true
+      },
+      {
+        "text": "二〇二五年六月",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋",
+        "size_pt": 16.0,
+        "bold": true
+      },
+      {
+        "text": "声明",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋",
+        "size_pt": null,
+        "bold": true
+      },
+      {
+        "text": "江苏宁大卫防检测技术有限公司常熟分公司遵守国家有关法律、法规，在示例自动化制造有限公司新建塑料载带生产项目职业病危害预评价过程坚持客观、真实、公正的原则，并",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "评价机构名称：江苏宁大卫防检测技术有限公司常熟分公司",
+        "style": "Normal",
+        "align": "end",
+        "eastAsia_font": "仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "评价机构负责人签字：",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "目  录",
+        "style": "toc 1",
+        "align": "center",
+        "eastAsia_font": "仿宋",
+        "size_pt": 14.0,
+        "bold": false
+      },
+      {
+        "text": "1 建设项目概况",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋",
+        "size_pt": null,
+        "bold": true
+      },
+      {
+        "text": "1.1 基本情况",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋",
+        "size_pt": null,
+        "bold": true
+      },
+      {
+        "text": "建设单位：示例自动化制造有限公司",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "项目名称：新建塑料载带生产项目",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "拟建地点：常熟市辛庄镇新阳大道156号创晋产业园13幢",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "项目性质：新建",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "投资规模：500万元",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "职业病防治经费预算：50万元",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "生产规模：租赁建筑面积约2325平方米，购置相关设备，年产塑料载带300吨。",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋",
+        "size_pt": null,
+        "bold": false
+      }
+    ],
+    "top_styles": {
+      "Normal": [
+        [
+          "ea=仿宋|ascii=Times New Roman|pt=14.0|bold=None|line=490(exact)|bef=None|aft=None",
+          332
+        ],
+        [
+          "ea=仿宋|ascii=None|pt=14.0|bold=True|line=490(exact)|bef=None|aft=None",
+          147
+        ]
+      ],
+      "toc 1": [
+        [
+          "ea=仿宋|ascii=Times New Roman|pt=14.0|bold=None|line=None(None)|bef=None|aft=None",
+          1
+        ]
+      ],
+      "List Paragraph": [
+        [
+          "ea=仿宋|ascii=Times New Roman|pt=14.0|bold=None|line=490(exact)|bef=None|aft=None",
+          24
+        ]
+      ],
+      "Heading 2": [
+        [
+          "ea=仿宋|ascii=Times New Roman|pt=14.0|bold=True|line=490(exact)|bef=None|aft=None",
+          1
+        ]
+      ],
+      "正文首行缩进 2": [
+        [
+          "ea=仿宋|ascii=Times New Roman|pt=14.0|bold=None|line=490(exact)|bef=0.0|aft=0.0",
+          3
+        ],
+        [
+          "ea=仿宋|ascii=Times New Roman|pt=12.0|bold=None|line=None(None)|bef=None|aft=None",
+          3
+        ]
+      ],
+      "正文文本 2": [
+        [
+          "ea=仿宋_GB2312;仿宋|ascii=Times New Roman|pt=14.0|bold=False|line=490(exact)|bef=None|aft=None",
+          2
+        ],
+        [
+          "ea=仿宋|ascii=Times New Roman|pt=14.0|bold=None|line=490(exact)|bef=None|aft=None",
+          1
+        ]
+      ]
+    },
+    "body_font_top": [
+      [
+        "ea=仿宋|ascii=Times New Roman|pt=14.0",
+        198
+      ],
+      [
+        "ea=仿宋|ascii=None|pt=14.0",
+        15
+      ],
+      [
+        "ea=仿宋_GB2312;仿宋|ascii=Times New Roman|pt=14.0",
+        15
+      ]
+    ],
+    "body_spacing_top": [
+      [
+        "line=490(exact)|bef=None|aft=None",
+        224
+      ],
+      [
+        "line=None(None)|bef=None|aft=None",
+        12
+      ],
+      [
+        "line=480(exact)|bef=None|aft=None",
+        5
+      ]
+    ],
+    "body_indent_top": [
+      [
+        "firstLineChars=200|firstLinePt=None",
+        201
+      ],
+      [
+        "firstLineChars=None|firstLinePt=None",
+        22
+      ],
+      [
+        "firstLineChars=None|firstLinePt=28.0",
+        10
+      ]
+    ],
+    "table_borders_top": [
+      [
+        "{}",
+        25
+      ]
+    ],
+    "table_fonts_top": [
+      [
+        "ea=仿宋|pt=10.5|bold=None",
+        105
+      ],
+      [
+        "ea=仿宋|pt=10.5|bold=True",
+        45
+      ],
+      [
+        "ea=仿宋_GB2312;仿宋|pt=10.5|bold=None",
+        37
+      ],
+      [
+        "ea=仿宋_GB2312;仿宋|pt=10.5|bold=True",
+        33
+      ]
+    ],
+    "table_header_shading_top": [],
+    "table_row_height_top": [
+      [
+        "22.7pt(atLeast)",
+        18
+      ],
+      [
+        "17.0pt(atLeast)",
+        3
+      ],
+      [
+        "20.8pt(atLeast)",
+        1
+      ],
+      [
+        "13.5pt(atLeast)",
+        1
+      ]
+    ]
+  },
+  "1、示例新能源E（银河基地）职业卫生预评（备案稿）0818.docx": {
+    "file": "1、示例新能源E（银河基地）职业卫生预评（备案稿）0818.docx",
+    "section_breaks_count": 5,
+    "has_landscape_sections": false,
+    "sections_sample": [
+      {
+        "section_index": 0,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "",
+        "header_has_border_or_table": true,
+        "footer_text": "",
+        "footer_has_page_num_field": false
+      },
+      {
+        "section_index": 1,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "江苏示例新能源E电池技术有限公司新建18GWH高安全性新型锂离子电池、1.23亿㎡隔离膜及组装300万组模组项目（一阶段）职业病危害预评价报告书",
+        "header_has_border_or_table": true,
+        "footer_text": "",
+        "footer_has_page_num_field": false
+      },
+      {
+        "section_index": 2,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "江苏示例新能源E电池技术有限公司新建18GWH高安全性新型锂离子电池、1.23亿㎡隔离膜及组装300万组模组项目（一阶段）职业病危害预评价报告书",
+        "header_has_border_or_table": true,
+        "footer_text": "常熟久安环境安全科技有限公司",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 3,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "江苏示例新能源E电池技术有限公司新建18GWH高安全性新型锂离子电池、1.23亿㎡隔离膜及组装300万组模组项目（一阶段）职业病危害预评价报告书",
+        "header_has_border_or_table": true,
+        "footer_text": "常熟久安环境安全科技有限公司",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 4,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "",
+        "header_has_border_or_table": true,
+        "footer_text": "",
+        "footer_has_page_num_field": false
+      }
+    ],
+    "front_matter_sample": [
+      {
+        "text": "江苏示例新能源E电池技术有限公司新建18GWH高安全性新型锂离子电池、1.23亿㎡隔离膜及组装300万组模组项目（一阶段）",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "职业病危害预评价报告书",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "（备案稿）",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "常熟久安环境安全科技有限公司",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": 18.0,
+        "bold": true
+      },
+      {
+        "text": "二〇二二年8月",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": 16.0,
+        "bold": true
+      },
+      {
+        "text": "声  明",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": true
+      },
+      {
+        "text": "常熟久安环境安全科技有限公司遵守国家有关法律、法规，在江苏示例新能源E电池技术有限公司新建18GWH高安全性新型锂离子电池、1.23亿㎡隔离膜及组装300万组模组项",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "评价机构名称：常熟久安环境安全科技有限公司",
+        "style": "Normal",
+        "align": "end",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "评价机构法人：",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "目  录",
+        "style": "toc 1",
+        "align": "center",
+        "eastAsia_font": null,
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "1 建设项目概况",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": true
+      },
+      {
+        "text": "1.1 基本情况",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": true
+      },
+      {
+        "text": "项目名称：新建18GWH高安全性新型锂离子电池、1.23亿㎡隔离膜及组装300万组模组项目（一阶段）",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "项目性质：新建",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "投资规模：200000万元",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "生产规模：年产6GWh高安全性新型锂离子电池",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "拟建地点：江苏省苏州市常熟市高新技术产业开发区银河路以西、香园路以南",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "建设单位：江苏示例新能源E电池技术有限公司",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "所属行业：锂离子电池制造[C3841]",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "职业病危害风险：严重",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312;仿宋",
+        "size_pt": null,
+        "bold": false
+      }
+    ],
+    "top_styles": {
+      "Normal": [
+        [
+          "ea=仿宋_GB2312;仿宋|ascii=None|pt=14.0|bold=None|line=490(exact)|bef=None|aft=None",
+          529
+        ],
+        [
+          "ea=仿宋_GB2312;仿宋|ascii=None|pt=14.0|bold=True|line=490(exact)|bef=None|aft=None",
+          168
+        ]
+      ],
+      "toc 1": [
+        [
+          "ea=None|ascii=None|pt=10.0|bold=None|line=None(None)|bef=None|aft=None",
+          1
+        ]
+      ],
+      "Heading 2": [
+        [
+          "ea=仿宋|ascii=Times New Roman|pt=14.0|bold=True|line=490(exact)|bef=None|aft=None",
+          1
+        ]
+      ],
+      "正文首行缩进 2": [
+        [
+          "ea=仿宋_GB2312;仿宋|ascii=None|pt=14.0|bold=None|line=None(None)|bef=None|aft=None",
+          4
+        ],
+        [
+          "ea=仿宋|ascii=None|pt=12.0|bold=None|line=None(None)|bef=None|aft=None",
+          1
+        ]
+      ],
+      "普通(网站)": [
+        [
+          "ea=仿宋_GB2312;仿宋|ascii=Times New Roman|pt=14.0|bold=None|line=360(auto)|bef=0.0|aft=0.0",
+          3
+        ]
+      ]
+    },
+    "body_font_top": [
+      [
+        "ea=仿宋_GB2312;仿宋|ascii=None|pt=14.0",
+        297
+      ],
+      [
+        "ea=仿宋_GB2312;仿宋|ascii=仿宋_GB2312;仿宋|pt=14.0",
+        8
+      ],
+      [
+        "ea=仿宋|ascii=None|pt=14.0",
+        4
+      ]
+    ],
+    "body_spacing_top": [
+      [
+        "line=490(exact)|bef=None|aft=None",
+        268
+      ],
+      [
+        "line=None(None)|bef=None|aft=None",
+        27
+      ],
+      [
+        "line=460(exact)|bef=None|aft=None",
+        9
+      ]
+    ],
+    "body_indent_top": [
+      [
+        "firstLineChars=200|firstLinePt=None",
+        287
+      ],
+      [
+        "firstLineChars=None|firstLinePt=None",
+        10
+      ],
+      [
+        "firstLineChars=196|firstLinePt=None",
+        10
+      ]
+    ],
+    "table_borders_top": [
+      [
+        "{}",
+        25
+      ]
+    ],
+    "table_fonts_top": [
+      [
+        "ea=仿宋_GB2312;仿宋|pt=10.5|bold=None",
+        90
+      ],
+      [
+        "ea=仿宋_GB2312;仿宋|pt=10.5|bold=True",
+        58
+      ],
+      [
+        "ea=仿宋|pt=10.5|bold=None",
+        45
+      ],
+      [
+        "ea=仿宋|pt=10.5|bold=True",
+        37
+      ]
+    ],
+    "table_header_shading_top": [],
+    "table_row_height_top": [
+      [
+        "17.0pt(atLeast)",
+        16
+      ],
+      [
+        "18.0pt(atLeast)",
+        3
+      ],
+      [
+        "22.7pt(atLeast)",
+        2
+      ],
+      [
+        "13.5pt(atLeast)",
+        1
+      ]
+    ]
+  },
+  "示例化工A（常熟）--职业病危害现状评价报告.docx": {
+    "file": "示例化工A（常熟）--职业病危害现状评价报告.docx",
+    "section_breaks_count": 31,
+    "has_landscape_sections": true,
+    "sections_sample": [
+      {
+        "section_index": 0,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.5,
+          "bottom": 2.5,
+          "left": 3.0,
+          "right": 2.8,
+          "header": 1.5,
+          "footer": 1.75
+        },
+        "header_text": "示例树脂化工有限公司职业病危害现状评价报告书                             ZPJ（X）-2024-033",
+        "header_has_border_or_table": false,
+        "footer_text": "I",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 1,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.5,
+          "bottom": 2.5,
+          "left": 3.0,
+          "right": 2.8,
+          "header": 1.5,
+          "footer": 1.75
+        },
+        "header_text": "示例树脂化工有限公司职业病危害现状评价报告书                             ZPJ（X）-2024-033",
+        "header_has_border_or_table": false,
+        "footer_text": "第37页 共201页",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 2,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.5,
+          "bottom": 2.5,
+          "left": 3.0,
+          "right": 2.8,
+          "header": 1.5,
+          "footer": 1.75
+        },
+        "header_text": "示例树脂化工有限公司职业病危害现状评价报告书                             ZPJ（X）-2024-033",
+        "header_has_border_or_table": false,
+        "footer_text": "第37页 共201页",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 3,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.5,
+          "bottom": 2.5,
+          "left": 3.0,
+          "right": 2.8,
+          "header": 1.5,
+          "footer": 1.75
+        },
+        "header_text": "示例树脂化工有限公司职业病危害现状评价报告书                             ZPJ（X）-2024-033",
+        "header_has_border_or_table": false,
+        "footer_text": "第37页 共201页",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 4,
+        "orientation": "landscape",
+        "size_cm": [
+          29.7,
+          21.0
+        ],
+        "margins_cm": {
+          "top": 3.0,
+          "bottom": 2.8,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.75
+        },
+        "header_text": "示例树脂化工有限公司职业病危害现状评价报告书                             ZPJ（X）-2024-033",
+        "header_has_border_or_table": false,
+        "footer_text": "第37页 共201页",
+        "footer_has_page_num_field": true
+      }
+    ],
+    "front_matter_sample": [
+      {
+        "text": "1总论",
+        "style": "Heading 1",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": false
+      },
+      {
+        "text": "示例树脂化工有限公司（简称：示例化工A）成立于2006年5月，是由台湾示例化工A集团投资设立，属于外商独资企业，注册资金2300万美元，法定代表人：陈俊谷，",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "示例化工A（ 常熟） 有限公司于 2008 年投产运行， 用人单位在可行性论证阶段未开展职业病危害预评价， 在设计阶段委托相关设计单位进行了厂房、设备布局、防",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": false
+      },
+      {
+        "text": "用人单位于 2015 年委托苏州大学卫生与环境技术研究院公司进行了首次职业病危害现状评价，2018年委托苏州大学卫生与环境技术研究所进行了第二次职业病危害现状评",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": false
+      },
+      {
+        "text": "2018年完成年产5400吨不饱和聚酯树脂（复合材料型）以及建设配套甲类仓库及高浓度废水储罐技术改造项目的立项，并委托有职业卫生技术服务资质的单位进行了职业卫生",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": false
+      },
+      {
+        "text": "根据《工作场所职业卫生管理规定》（国家卫生健康委员会令第5号）的要求，示例树脂化工有限公司为职业病危害风险严重的单位，现委托江苏中安科技服务有限公司对工",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "1.1评价目的",
+        "style": "Heading 2",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": false
+      },
+      {
+        "text": "1、贯彻落实国家有关职业卫生的法律、法规、规章和标准。",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "2、明确用人单位生产经营活动过程中的职业危害因素种类及其危害程度，以及职业病防护设施和职业卫生管理措施的效果等。",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "3、为用人单位职业病防治的日常管理提供科学依据。",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "4、为政府监管部门对用人单位职业卫生实施监督管理提供科学依据。",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "1.2评价依据",
+        "style": "Heading 2",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": false
+      },
+      {
+        "text": "1.2.1法律、法规",
+        "style": "Heading 3",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": false
+      },
+      {
+        "text": "（1）《中华人民共和国职业病防治法》中华人民共和国主席令〔2001〕第60号， 2018年12月29日第四次修正施行；",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "（2）《中华人民共和国劳动法》中华人民共和国主席令〔1994〕第28号，2018年12月29日第二次修正施行；",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "（3）《中华人民共和国劳动合同法》中华人民共和国主席令〔2007〕第65号，2008年1月1日施行；中华人民共和国主席令〔2013〕第73号，2013年7月1日",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "（4）《中华人民共和国安全生产法》中华人民共和国主席令〔2002〕第70号，2021年第十三届主席令第88号修改，2021年9月1日施行；",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "（5）《中华人民共和国突发事件应对法》主席令第69号，2007年11月1日起施行；",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "（6）《中华人民共和国环境保护法》中华人民共和国主席令〔1989〕22号，中华人民共和国主席令〔2014〕第9号修订，2015年1月1日起施行；",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": null,
+        "bold": false
+      },
+      {
+        "text": "（7）《中华人民共和国清洁生产促进法》中华人民共和国主席令〔2002〕第72号，中华人民共和国主席令〔2012〕第54号修订，2012年7月1日起施行；",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": null,
+        "bold": false
+      }
+    ],
+    "top_styles": {
+      "Heading 1": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=14.0|bold=None|line=490(exact)|bef=0.0|aft=0.0",
+          15
+        ]
+      ],
+      "Normal": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=14.0|bold=None|line=None(None)|bef=None|aft=None",
+          448
+        ],
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=12.0|bold=None|line=None(None)|bef=None|aft=None",
+          65
+        ]
+      ],
+      "Heading 2": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=14.0|bold=None|line=490(exact)|bef=0.0|aft=0.0",
+          50
+        ]
+      ],
+      "Heading 3": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=14.0|bold=None|line=490(exact)|bef=0.0|aft=0.0",
+          31
+        ]
+      ],
+      "Body Text": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=None|bold=None|line=490(exact)|bef=None|aft=None",
+          4
+        ]
+      ],
+      "A安全图表标题": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=12.0|bold=False|line=None(None)|bef=None|aft=None",
+          5
+        ]
+      ],
+      "评价正文1": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=None|bold=None|line=None(None)|bef=None|aft=None",
+          1
+        ]
+      ],
+      "A安全正文": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=14.0|bold=None|line=490(exact)|bef=None|aft=None",
+          10
+        ],
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=14.0|bold=None|line=None(None)|bef=None|aft=None",
+          6
+        ]
+      ],
+      "A安全标题1.1.1": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=14.0|bold=True|line=490(exact)|bef=None|aft=None",
+          4
+        ]
+      ],
+      "Body Text First Indent 2": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=None|bold=None|line=None(None)|bef=None|aft=None",
+          3
+        ]
+      ],
+      "Heading 4": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=None|bold=None|line=490(exact)|bef=0.0|aft=0.0",
+          12
+        ]
+      ],
+      "宋4": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=None|bold=None|line=490(exact)|bef=None|aft=None",
+          8
+        ],
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=None|bold=None|line=240(auto)|bef=None|aft=None",
+          4
+        ]
+      ],
+      "Default": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=12.0|bold=None|line=None(None)|bef=None|aft=None",
+          1
+        ]
+      ],
+      "zhiyebingtable": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=12.0|bold=None|line=490(exact)|bef=None|aft=None",
+          2
+        ]
+      ],
+      "正文四号": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=12.0|bold=None|line=240(auto)|bef=None|aft=None",
+          2
+        ]
+      ],
+      "职业病表名称": [
+        [
+          "ea=仿宋_GB2312|ascii=None|pt=14.0|bold=None|line=490(exact)|bef=None|aft=None",
+          4
+        ],
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=14.0|bold=None|line=490(exact)|bef=None|aft=None",
+          2
+        ]
+      ]
+    },
+    "body_font_top": [
+      [
+        "ea=仿宋_GB2312|ascii=Times New Roman|pt=14.0",
+        300
+      ],
+      [
+        "ea=仿宋_GB2312|ascii=None|pt=14.0",
+        7
+      ],
+      [
+        "ea=仿宋_GB2312|ascii=Times New Roman|pt=None",
+        4
+      ]
+    ],
+    "body_spacing_top": [
+      [
+        "line=None(None)|bef=None|aft=None",
+        256
+      ],
+      [
+        "line=480(exact)|bef=None|aft=None",
+        32
+      ],
+      [
+        "line=490(exact)|bef=None|aft=None",
+        12
+      ]
+    ],
+    "body_indent_top": [
+      [
+        "firstLineChars=200|firstLinePt=28.7",
+        307
+      ],
+      [
+        "firstLineChars=None|firstLinePt=27.8",
+        4
+      ],
+      [
+        "firstLineChars=None|firstLinePt=None",
+        1
+      ]
+    ],
+    "table_borders_top": [
+      [
+        "{\"bottom\": \"single:4\", \"insideH\": \"single:4\", \"insideV\": \"single:4\", \"left\": \"single:4\", \"right\": \"single:4\", \"top\": \"single:4\"}",
+        24
+      ],
+      [
+        "{\"bottom\": \"none:0\", \"insideH\": \"none:0\", \"insideV\": \"none:0\", \"left\": \"none:0\", \"right\": \"none:0\", \"top\": \"none:0\"}",
+        1
+      ]
+    ],
+    "table_fonts_top": [
+      [
+        "ea=仿宋_GB2312|pt=10.5|bold=None",
+        122
+      ],
+      [
+        "ea=仿宋_GB2312|pt=10.5|bold=True",
+        92
+      ]
+    ],
+    "table_header_shading_top": [
+      [
+        "FFFFFF",
+        1
+      ]
+    ],
+    "table_row_height_top": [
+      [
+        "22.7pt(atLeast)",
+        7
+      ],
+      [
+        "0.0pt(atLeast)",
+        2
+      ],
+      [
+        "44.4pt(atLeast)",
+        1
+      ],
+      [
+        "24.9pt(atLeast)",
+        1
+      ]
+    ]
+  },
+  "changxing_resin_职业病危害预评价报告书.docx": {
+    "file": "changxing_resin_职业病危害预评价报告书.docx",
+    "section_breaks_count": 19,
+    "has_landscape_sections": true,
+    "sections_sample": [
+      {
+        "section_index": 0,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.8,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "",
+        "header_has_border_or_table": true,
+        "footer_text": "",
+        "footer_has_page_num_field": false
+      },
+      {
+        "section_index": 1,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.8,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "",
+        "header_has_border_or_table": true,
+        "footer_text": "I",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 2,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.8,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "示例树脂化工有限公司年产12000吨不饱和聚酯树脂扩建项目职业病危害预评价报告书\tY2026-301",
+        "header_has_border_or_table": true,
+        "footer_text": "职业卫生技术服务评价机构\t第 1 页 共 1 页",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 3,
+        "orientation": "landscape",
+        "size_cm": [
+          29.7,
+          21.0
+        ],
+        "margins_cm": {
+          "top": 2.8,
+          "bottom": 2.5,
+          "left": 2.5,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "示例树脂化工有限公司年产12000吨不饱和聚酯树脂扩建项目职业病危害预评价报告书\tY2026-301",
+        "header_has_border_or_table": true,
+        "footer_text": "职业卫生技术服务评价机构\t第 1 页 共 1 页",
+        "footer_has_page_num_field": true
+      },
+      {
+        "section_index": 4,
+        "orientation": "portrait",
+        "size_cm": [
+          21.0,
+          29.7
+        ],
+        "margins_cm": {
+          "top": 2.54,
+          "bottom": 2.54,
+          "left": 2.8,
+          "right": 2.5,
+          "header": 1.5,
+          "footer": 1.5
+        },
+        "header_text": "示例树脂化工有限公司年产12000吨不饱和聚酯树脂扩建项目职业病危害预评价报告书\tY2026-301",
+        "header_has_border_or_table": true,
+        "footer_text": "职业卫生技术服务评价机构\t第 1 页 共 1 页",
+        "footer_has_page_num_field": true
+      }
+    ],
+    "front_matter_sample": [
+      {
+        "text": "示例树脂化工有限公司",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "年产12000吨不饱和聚酯树脂扩建项目",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "职业病危害预评价报告书",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "（备案稿）",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 22.0,
+        "bold": true
+      },
+      {
+        "text": "报告书编号：Y2026-301",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 16.0,
+        "bold": true
+      },
+      {
+        "text": "职业卫生技术服务评价机构",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 18.0,
+        "bold": true
+      },
+      {
+        "text": "二〇二六年十一月",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 16.0,
+        "bold": true
+      },
+      {
+        "text": "示例树脂化工有限公司年产12000吨不饱和聚酯树脂扩建项目\n职业病危害预评价报告书",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 16.0,
+        "bold": true
+      },
+      {
+        "text": "委托（建设）单位：示例树脂化工有限公司",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": true
+      },
+      {
+        "text": "建设项目名称：年产12000吨不饱和聚酯树脂扩建项目",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": true
+      },
+      {
+        "text": "建设性质：扩建",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": true
+      },
+      {
+        "text": "评价技术服务机构：职业卫生技术服务评价机构",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": true
+      },
+      {
+        "text": "报告书编号：Y2026-301",
+        "style": "Normal",
+        "align": null,
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": true
+      },
+      {
+        "text": "评价项目组及技术审核人员签字表",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": true
+      },
+      {
+        "text": "声  明",
+        "style": "Normal",
+        "align": "center",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 16.0,
+        "bold": true
+      },
+      {
+        "text": "职业卫生技术服务评价机构严格遵守《中华人民共和国职业病防治法》、《建设项目职业病防护设施“三同时”监督管理办法》及《建设项目职业病危害预评价技术标准》（GBZ/",
+        "style": "Normal",
+        "align": "both",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": false
+      },
+      {
+        "text": "本报告书所依据的基础工程技术资料由建设单位提供，其真实性、完整性由委托单位负责；未经本评价机构书面同意，任何单位和个人不得擅自删改、伪造或将本报告用于与本次建设",
+        "style": "Normal",
+        "align": "both",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": false
+      },
+      {
+        "text": "评价机构名称：职业卫生技术服务评价机构（盖章）",
+        "style": "Normal",
+        "align": "right",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": false
+      },
+      {
+        "text": "评价机构负责人（法定代表人）签字：",
+        "style": "Normal",
+        "align": "right",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": false
+      },
+      {
+        "text": "日    期：二〇二六年十一月",
+        "style": "Normal",
+        "align": "right",
+        "eastAsia_font": "仿宋_GB2312",
+        "size_pt": 14.0,
+        "bold": false
+      }
+    ],
+    "top_styles": {
+      "Normal": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=14.0|bold=False|line=490(exact)|bef=0.0|aft=0.0",
+          279
+        ],
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=12.0|bold=False|line=440(exact)|bef=0.0|aft=0.0",
+          65
+        ]
+      ],
+      "Heading 1": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=14.0|bold=True|line=490(exact)|bef=0.0|aft=0.0",
+          12
+        ]
+      ],
+      "Heading 2": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=14.0|bold=True|line=490(exact)|bef=0.0|aft=0.0",
+          46
+        ]
+      ],
+      "Heading 3": [
+        [
+          "ea=仿宋_GB2312|ascii=Times New Roman|pt=14.0|bold=True|line=490(exact)|bef=0.0|aft=0.0",
+          19
+        ]
+      ]
+    },
+    "body_font_top": [
+      [
+        "ea=仿宋_GB2312|ascii=Times New Roman|pt=14.0",
+        228
+      ],
+      [
+        "ea=仿宋_GB2312|ascii=Times New Roman|pt=12.0",
+        7
+      ],
+      [
+        "ea=仿宋_GB2312|ascii=Times New Roman|pt=10.5",
+        3
+      ]
+    ],
+    "body_spacing_top": [
+      [
+        "line=490(exact)|bef=0.0|aft=0.0",
+        228
+      ],
+      [
+        "line=440(exact)|bef=4.0|aft=2.0",
+        7
+      ],
+      [
+        "line=360(exact)|bef=1.0|aft=3.0",
+        3
+      ]
+    ],
+    "body_indent_top": [
+      [
+        "firstLineChars=200|firstLinePt=28.0",
+        228
+      ],
+      [
+        "firstLineChars=None|firstLinePt=None",
+        11
+      ]
+    ],
+    "table_borders_top": [
+      [
+        "{\"bottom\": \"single:6\", \"insideH\": \"single:4\", \"insideV\": \"single:4\", \"left\": \"single:4\", \"right\": \"single:4\", \"top\": \"single:6\"}",
+        23
+      ],
+      [
+        "{\"bottom\": \"none:None\", \"insideH\": \"none:None\", \"insideV\": \"none:None\", \"left\": \"none:None\", \"right\": \"none:None\", \"top\": \"none:None\"}",
+        2
+      ]
+    ],
+    "table_fonts_top": [
+      [
+        "ea=仿宋_GB2312|pt=10.5|bold=False",
+        114
+      ],
+      [
+        "ea=仿宋_GB2312|pt=10.5|bold=True",
+        61
+      ],
+      [
+        "ea=仿宋_GB2312|pt=9.5|bold=False",
+        24
+      ],
+      [
+        "ea=仿宋_GB2312|pt=9.5|bold=True",
+        12
+      ]
+    ],
+    "table_header_shading_top": [],
+    "table_row_height_top": [
+      [
+        "20.0pt(atLeast)",
+        22
+      ],
+      [
+        "28.0pt(atLeast)",
+        2
+      ],
+      [
+        "22.0pt(atLeast)",
+        1
+      ]
+    ]
+  }
+}

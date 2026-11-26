@@ -1,0 +1,180 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 5% 98%;
+    --foreground: 240 10% 9%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 9%;
+
+    --primary: 221 83% 53%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 6% 15%;
+
+    --muted: 240 5% 95.5%;
+    --muted-foreground: 240 4% 44%;
+
+    --accent: 240 5% 94%;
+    --accent-foreground: 240 10% 9%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 240 6% 89%;
+    --input: 240 6% 87%;
+    --ring: 221 83% 53%;
+
+    --paper-bg: 0 0% 100%;
+    --paper-fg: 240 10% 10%;
+    --paper-border: 240 6% 88%;
+
+    --radius: 0.5rem;
+    color-scheme: light;
+  }
+
+  .dark {
+    --background: 240 10% 5.5%;
+    --foreground: 240 5% 95%;
+
+    --card: 240 8% 8.5%;
+    --card-foreground: 240 5% 95%;
+
+    --popover: 240 8% 9.5%;
+    --popover-foreground: 240 5% 95%;
+
+    --primary: 217 91% 60%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 240 6% 14%;
+    --secondary-foreground: 240 5% 92%;
+
+    --muted: 240 6% 13%;
+    --muted-foreground: 240 5% 63%;
+
+    --accent: 240 6% 15.5%;
+    --accent-foreground: 240 5% 96%;
+
+    --destructive: 0 70% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 240 6% 17.5%;
+    --input: 240 6% 19%;
+    --ring: 217 91% 60%;
+
+    --paper-bg: 240 7% 10%;
+    --paper-fg: 240 5% 92%;
+    --paper-border: 240 6% 19%;
+
+    color-scheme: dark;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans text-[13.5px] leading-[1.55] transition-colors duration-150;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial A4 Regulatory Paper Styling (Light & Dark calibrated) */
+.editorial-paper {
+  background-color: hsl(var(--paper-bg));
+  color: hsl(var(--paper-fg));
+  border: 1px solid hsl(var(--paper-border));
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.dark .editorial-paper {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.editorial-prose-serif {
+  font-family: "Songti SC", "STSong", "FangSong", "Noto Serif SC", serif;
+  font-size: 15px;
+  line-height: 1.9;
+  color: hsl(var(--paper-fg));
+}
+
+.editorial-prose-sans {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.82;
+  color: hsl(var(--paper-fg));
+}
+
+.editorial-paragraph {
+  text-indent: 2em;
+  margin-bottom: 0.85em;
+  text-align: justify;
+  scroll-margin-top: 72px;
+  scroll-margin-bottom: 72px;
+}
+
+/* Horizontal scroll shadow container (Light & Dark aware) */
+.table-scroll-shadow {
+  background:
+    linear-gradient(to right, hsl(var(--card)) 30%, transparent),
+    linear-gradient(to right, transparent, hsl(var(--card)) 70%) 100% 0,
+    radial-gradient(farthest-side at 0 50%, rgba(15, 23, 42, 0.09), transparent),
+    radial-gradient(farthest-side at 100% 50%, rgba(15, 23, 42, 0.09), transparent) 100% 0;
+  background-repeat: no-repeat;
+  background-color: hsl(var(--card));
+  background-size: 28px 100%, 28px 100%, 10px 100%, 10px 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+.dark .table-scroll-shadow {
+  background:
+    linear-gradient(to right, hsl(var(--card)) 30%, transparent),
+    linear-gradient(to right, transparent, hsl(var(--card)) 70%) 100% 0,
+    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.45), transparent),
+    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.45), transparent) 100% 0;
+  background-repeat: no-repeat;
+  background-color: hsl(var(--card));
+  background-size: 28px 100%, 28px 100%, 10px 100%, 10px 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+/* Hide horizontal scrollbar helper for compact toolbars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

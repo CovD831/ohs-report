@@ -1,0 +1,31 @@
+# Runtime workspace & generated outputs
+data/workspace/
+data/raw_projects/
+data/corpus/
+
+# Legacy archive data & caches
+legacy/data/
+legacy/.tmp_gz/
+legacy/.tmp_pdf/
+
+# Python & tooling
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets & OS
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Frontend & Node
+node_modules/
+*.tsbuildinfo
