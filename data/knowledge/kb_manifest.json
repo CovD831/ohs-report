@@ -7,7 +7,7 @@
   "excluded_legacy_polluted_tables": [
     "project (业务运行时大JSON混装表)",
     "equipment_material (混入示例化工A单项目表17私有数据)",
-    "work_unit_rule (混入浦发热电单项目私有数据)",
+    "work_unit_rule (混入示例电厂单项目私有数据)",
     "hazard_toxicity (含未复核 '待补充' 爬取残片)",
     "material_dictionary.fuzzy=1 (含丙烯酸异辛酯->丙烯酸等错误分子映射)",
     "law_item.level='项目文件（非法规）' (混入可研项目书标题)"

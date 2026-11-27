@@ -3,7 +3,7 @@
 
 设计纪律：
 1. 物理隔离「权威标准事实」与「单项目业务数据」，彻底剔除旧库中混入的企业私有产线表
-   （如 equipment_material 中的示例化工A表17、work_unit_rule 中的浦发热电表）及未核实的 "待补充" 脏行。
+   （如 equipment_material 中的示例化工A表17、work_unit_rule 中的示例电厂表）及未核实的 "待补充" 脏行。
 2. 剔除旧库 material_dictionary 中 fuzzy=1 的错误化学结构近似匹配
    （如曾将「丙烯酸异辛酯」误映射为「丙烯酸」、「乙二醇单酚基醚」误映射为「乙二醇」）。
 3. 剔除旧库 law_item 中混入的「项目文件（非法规）」条目，融合 law_levels.csv。
@@ -670,7 +670,7 @@ def build_kb() -> dict:
         "excluded_legacy_polluted_tables": [
             "project (业务运行时大JSON混装表)",
             "equipment_material (混入示例化工A单项目表17私有数据)",
-            "work_unit_rule (混入浦发热电单项目私有数据)",
+            "work_unit_rule (混入示例电厂单项目私有数据)",
             "hazard_toxicity (含未复核 '待补充' 爬取残片)",
             "material_dictionary.fuzzy=1 (含丙烯酸异辛酯->丙烯酸等错误分子映射)",
             "law_item.level='项目文件（非法规）' (混入可研项目书标题)",
