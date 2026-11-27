@@ -897,8 +897,10 @@ class StandardsRepository:
             ("GBZ/T 194—2007", "工作场所防止职业中毒卫生工程防护措施规范", has_toxic_chemicals),
             ("GBZ/T 195—2007", "有机溶剂作业场所个人职业病防护用品使用规范", has_toxic_chemicals),
             ("GBZ/T 203—2007", "高毒物品作业岗位职业病危害告知规范", has_toxic_chemicals),
-            ("GBZ/T 205—2007", "密闭空间直读式仪器气体检测规范", has_toxic_chemicals),
+            ("GBZ/T 205—2007", "密闭空间作业职业危害防护规范", has_toxic_chemicals),
+            ("GBZ/T 206—2007", "密闭空间直读式仪器气体检测规范", has_toxic_chemicals),
             ("GBZ/T 223—2009", "工作场所有毒气体检测报警装置设置规范", has_toxic_chemicals),
+            ("GB/T 50493—2019", "石油化工可燃气体和有毒气体检测报警设计标准", has_toxic_chemicals or has_hazchem),
             ("GB 38144—2025", "眼面部防护 应急喷淋和洗眼设备", has_toxic_chemicals),
             ("GBZ/T 298—2017", "工作场所化学有害因素职业健康风险评估技术导则", has_toxic_chemicals),
             ("GB/T 50087—2013", "工业企业噪声控制设计规范", has_noise),
@@ -926,7 +928,13 @@ class StandardsRepository:
                 continue
             else:
                 use_code = raw_code
-                use_title = fallback_title
+                st_clean = re.sub(r"\s+", " ", (st.name or "").replace("\u3000", "")).strip()
+                st_clean = re.sub(r"\s*[（(][^）)]*代替[^）)]*[）)]\s*$", "", st_clean).strip()
+                use_title = (
+                    st_clean
+                    if st_clean and "（已废止）" not in st_clean and "(已废止)" not in st_clean
+                    else fallback_title
+                )
             result.append(f"《{use_title}》（{use_code}）")
         return result
 

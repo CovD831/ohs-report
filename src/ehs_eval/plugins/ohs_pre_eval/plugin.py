@@ -39,7 +39,14 @@ from ehs_eval.plugins.ohs_pre_eval.engineering_calculators import (
     build_public_utility_hazard_rows,
     build_ventilation_quant_rows,
     detect_confined_space_carriers,
+    format_confined_action_phrase,
     format_gb30871_confined_space_measures,
+    project_uses_rto_or_incinerator,
+    summarize_non_detector_chemical_rationale,
+)
+from ehs_eval.plugins.ohs_pre_eval.graph_sanitizer import (
+    format_material_state_display,
+    sanitize_project_graph,
 )
 from ehs_eval.plugins.ohs_pre_eval.risk_models import (
     compute_brief_scala_rf,
@@ -228,7 +235,10 @@ def sanitize_table_text_for_publication(text: object) -> str:
     s = re.sub(r"[；;]?\s*【原件量纲异常[^】]*】", "", s)
     s = s.replace("。；", "。").replace("；。", "。").replace("，）", "）").replace("；）", "）")
     s = re.sub(r"(?<!\^)\(\((?!\d+\s*[-+]\s*\d)", "(", s).replace("（（", "（")
-    s = s.replace("氮甲基吡咯烷酮", "N-甲基吡咯烷酮").replace("乙烯基树酯", "乙烯基树脂")
+    s = s.replace("氮甲基吡咯烷酮", "N-甲基吡咯烷酮").replace("乙烯基树酯", "乙烯基树脂").replace("RROT", "RRTO").replace("rrot", "RRTO")
+    if "|" in s:
+        s = re.sub(r"^\s*[^|\n]{1,18}\|\s*", "", s).replace("|", "，")
+    s = re.sub(r"正常风量[:：]\s*/\s*m[³3]/h", "正常风量:按需核定", s)
     s = s.replace("…", "").replace("...", "")
     return s.strip()
 
@@ -583,7 +593,7 @@ def _summarize_project_tech_profile(graph: CanonicalProjectGraph, hazards: list)
 
     has_reactor = any(k in eq_blob for k in ("反应釜", "搅拌釜", "蒸发罐", "溶解地槽", "合成塔"))
     has_tanks = any(k in all_blob for k in ("储罐", "储槽", "罐区"))
-    has_rto = any(k in f"{pf_blob} {ut_blob} {pl_blob}" for k in ("RTO", "RRTO", "蓄热焚烧", "尾气焚烧", "废液焚烧"))
+    has_rto = project_uses_rto_or_incinerator(graph)
     has_scrubber = any(k in f"{pf_blob} {ut_blob} {pl_blob}" for k in ("碱洗", "水洗塔", "水吸收", "碱液喷淋", "喷淋塔", "酸雾吸收"))
     has_carbon = "活性炭" in f"{pf_blob} {ut_blob} {pl_blob}"
     has_dust_col = any(k in f"{pf_blob} {eq_blob} {pl_blob}" for k in ("袋式除尘", "脉冲除尘", "布袋除尘", "滤筒除尘", "集尘器", "料气分离除尘", "微粉收集"))
@@ -780,7 +790,7 @@ def _summarize_project_tech_profile(graph: CanonicalProjectGraph, hazards: list)
                 "投料口、压出过滤及分包装工位配置密闭/半密闭局部负压排风罩捕集微量挥发蒸气与粉尘，统一接入配套有机废气净化装置处理后达标排放，车间同步设置机械全面与事故排风系统。"
             ),
             "emergency_desc": (
-                "在合胶车间及化学品储存区按介质释放源特征设置固定式气体检测报警及事故排风联锁（事故排风换气次数≥12 次/h），"
+                "针对挥发性有机溶剂（如清洗剂）及厂内污水站等气态释放源布设固定式气体检测报警及事故排风联锁（事故排风换气次数≥12 次/h），其余高沸点固态/熔融物料及 <1 t/a 痕量衍生组分依 GBZ/T 223—2009 实施局部负压排风与定期定点采样管控；"
                 "在化学品投料及清洗工位 15 m 服务半径内配备组合式冲淋洗眼器、正压式空气呼吸器与现场急救药箱。"
             ),
             "sign_locations": "合胶反应区、过滤包装区、清洗区及化学品仓库入口",
@@ -841,7 +851,7 @@ def _summarize_project_tech_profile(graph: CanonicalProjectGraph, hazards: list)
         "abnormal_risk_desc": (
             "正常生产工况下，预计各作业岗位化学有害因素与粉尘接触浓度可满足 GBZ 2.1—2019 限值要求，巡检岗位 8h 等效声级控制在 85 dB(A) 以内；"
             + (
-                "但在法兰密封失效泄漏、尾气风机故障或容器清釜进罐非正常检维修状态下，局部短时间浓度存在骤升超标风险，必须严格执行气体检测报警联锁与受限空间准入审批。"
+                f"但在法兰密封失效泄漏、尾气风机故障或{format_confined_action_phrase(confined_carriers)}非正常检维修状态下，局部短时间浓度存在骤升超标风险，必须严格执行气体检测报警联锁与受限空间准入审批。"
                 if confined_carriers
                 else "但在管阀密封失效泄漏、局部排风故障或停机检维修状态下，局部短时间浓度存在升高风险，必须严格执行气体检测报警联锁与检维修个体防护。"
             )
@@ -1218,6 +1228,7 @@ class OHSPreEvalPlugin:
     def evaluate(
         self, graph: CanonicalProjectGraph, kb: StandardsRepository
     ) -> ReportEvaluationBundle:
+        graph, _sanitizer_notes = sanitize_project_graph(graph, kb)
         sections = self.build_section_tree(graph)
         hazards = identify_and_profile_hazards(graph, kb)
         focus_hazards = [h for h in hazards if h.is_focus_hazard] or hazards[:25]
@@ -1225,7 +1236,33 @@ class OHSPreEvalPlugin:
         ccps = derive_critical_control_points(graph, hazards, mon_summaries)
         hygiene_grade, hygiene_reason = determine_workshop_hygiene_grade(hazards)
         surv_plan = build_surveillance_plan(hazards, kb)
-        checklists = build_compliance_checklists(graph, hazards, hygiene_grade, kb)
+        gas_det_rows = build_gas_detector_schedule_rows(graph, hazards, kb)
+        has_real_gas_detectors = bool(gas_det_rows) and any(
+            any(c not in ("—", "-", "", "/") for c in r) for r in gas_det_rows
+        )
+        pf_ut_blob = " ".join(
+            [f"{pf.category} {pf.name} {pf.technical_params or ''} {pf.served_locations_or_equipment}" for pf in graph.protection_facilities]
+            + [f"{ut.system_type} {ut.description}" for ut in graph.utilities]
+            + [f"{pl.name} {pl.process_overview}" for pl in graph.process_lines]
+        )
+        has_gas_alarm_defect = any(
+            len(r) > 7 and any(k in r[7] for k in ("不符合", "超限", "高于", "超标", "待补配", "待增设"))
+            for r in gas_det_rows
+        )
+        has_missing_dust_collector = (
+            any(h.category == "粉尘" for h in hazards)
+            and ("活性炭" in pf_ut_blob or bool(graph.protection_facilities))
+            and not any(k in pf_ut_blob for k in ("除尘", "集尘", "滤筒", "布袋", "袋式", "旋风", "微粉收集", "水膜"))
+        )
+        checklists = build_compliance_checklists(
+            graph,
+            hazards,
+            hygiene_grade,
+            kb,
+            has_real_gas_detectors=has_real_gas_detectors,
+            has_gas_alarm_defect=has_gas_alarm_defect,
+            has_missing_dust_collector=has_missing_dust_collector,
+        )
 
         has_existing = graph.project_nature.requires_existing_plant
         c_eng = "3" if has_existing else "2"
@@ -1431,6 +1468,18 @@ class OHSPreEvalPlugin:
                 else f"规划工业厂房（用地/建筑面积 {graph.gross_floor_area_m2.format_display('按租赁/规划指标')}）"
             )
         )
+        decl_hc_int = (
+            int(graph.project_headcount_total.value)
+            if graph.project_headcount_total.is_present and graph.project_headcount_total.value is not None
+            else None
+        )
+        sum_posts_hc = sum(p.headcount_total for p in graph.workforce_posts)
+        is_split_hc = has_existing and decl_hc_int is not None and sum_posts_hc > decl_hc_int
+        econ_headcount_disp = (
+            f"本项目新增 {decl_hc_int} 人（依托现有全厂关联岗位 {sum_posts_hc} 人编制调配）"
+            if is_split_hc
+            else graph.project_headcount_total.format_display("依托调配")
+        )
         econ_rows = [
             ["1", "项目名称", "—", graph.project_title.format_display("本建设项目")],
             ["2", "建设性质", "—", graph.project_nature.value],
@@ -1439,7 +1488,7 @@ class OHSPreEvalPlugin:
             ["5", "项目总投资", "万元", graph.total_investment_wan.format_display("专篇阶段核实")],
             ["6", "职业病防治专项经费概算", "万元", graph.ehs_investment_wan.format_display("纳入工程概算单列保障")],
             ["7", "建设用地及依托方式", "—", _trim_complete_clause(const_mode_str, 260) or "按厂区工程方案配置"],
-            ["8", "劳动定员", "人", graph.project_headcount_total.format_display("依托调配")],
+            ["8", "劳动定员", "人", econ_headcount_disp],
             ["9", "工作制度", "—", "；".join(f"{s.name}（{s.hours_per_shift:g}h/班）" for s in graph.work_shifts) or "生产班组轮班制（8h/班），管理常白班"],
         ]
         t_econ = add_table(
@@ -1497,23 +1546,94 @@ class OHSPreEvalPlugin:
             data_origin="template_fallback" if used_regional_ref else "source_extracted",
         )
 
+        def _fallback_util_desc(sys_name: str) -> str:
+            if any(k in sys_name for k in ("给水", "排水", "循环水", "给排水")):
+                return "依托现有厂区给水管网供水，生产及生活排水经雨污分流管网分类收集接管处置"
+            if any(k in sys_name for k in ("供电", "配电", "应急电源", "UPS")):
+                return "依托现有厂区变配电室及高低压配电回路供电（关键控制及应急照明设UPS备用电源）"
+            if any(k in sys_name for k in ("供气", "空压", "氮气", "制氮")):
+                return "依托现有空压站/制氮机及厂区供气管网输送仪表风及工艺用压缩空气"
+            if any(k in sys_name for k in ("固废", "危废")):
+                return "依托现有厂区规范化一般固废暂存库与防渗危废暂存间分类暂存并委托有资质单位合规处置"
+            if any(k in sys_name for k in ("化验", "质检", "实验")):
+                return "依托现有分析化验及质检实验室（配备通风柜与常规理化仪器，承担原料复验与中控取样分析）"
+            if any(k in sys_name for k in ("废水", "污水")):
+                return "生产及化验废水经厂区预处理后接入工业园区集中污水处理厂达标排放"
+            if any(k in sys_name for k in ("仓储", "仓库", "储罐", "装卸")):
+                return f"{sys_name}依托现有或按消防及防渗泄漏规范分区设置"
+            return f"{sys_name}按总平面布置、职业卫生及防火规范配置"
+
         def _clean_composition_desc(raw_desc: str | None, sys_name: str) -> str:
             txt = (raw_desc or "").strip()
             if not txt:
-                return f"{sys_name}依托现有或按设计规范配置"
-            # 清理 PDF 原表串列前缀（如 "排水系统 | 1.雨污..."、"辅助及公用工程 | 给水 |"）与孤立章节数字（如 "24固废处理"）
+                return _fallback_util_desc(sys_name)
+            if any(k in sys_name for k in ("化验", "质检", "实验")) and any(
+                k in txt for k in ("酯化温度", "釜内温度", "压料阀门", "中间槽")
+            ) and not any(k in txt for k in ("通风柜", "实验室", "色谱", "天平", "仪器")):
+                return _fallback_util_desc(sys_name)
+            is_solid_waste = any(k in sys_name for k in ("固废", "危废"))
+            # 清理 PDF 原表串列前缀（如 "排水系统 | 1.雨污..."、"辅助及公用工程 | 给水 |"）与孤立章节数字（如 "4压缩空气"、"24固废处理"）及冗余泛化套话
             cleaned_segments: list[str] = []
             for seg in re.split(r"[；;]+", txt):
                 cur = seg.strip()
                 if not cur:
                     continue
+                if re.search(r"瞄准市场|建厂初期|公司成立于|年\s*\d+\s*月建设", cur):
+                    continue
+                if re.match(r"^年?\s*\d+(?:\.\d+)?\s*(?:吨/年|t/a)", cur):
+                    continue
+                cur = re.sub(r"^(?:拟建|本)项目辅助装置主要包括[^。；;\n]*[。；;\n]*", "", cur).strip()
+                if not cur:
+                    continue
                 cur = re.sub(r"^(?:辅助及公用工程|公用辅助工程|公用辅助系统|储运工程)\s*\|\s*", "", cur)
                 cur = re.sub(r"^(?:\d+(?:\.\d+)?\s*)?[^|]{1,18}\|\s*", "", cur)
-                cur = cur.replace("|", "，")
-                cur = re.sub(r"^\d{2}(?=[\u4e00-\u9fff]{2,})", "", cur).strip(" ，,：:")
-                if cur and cur not in cleaned_segments:
-                    cleaned_segments.append(cur)
-            return _trim_complete_clause("；".join(cleaned_segments) or txt, 140)
+                cur = re.sub(r"\s*\|\s*", "；", cur)
+                for sub_s in re.split(r"[；;]+", cur):
+                    part = re.sub(
+                        r"^\d{1,2}(?![.\d、台套点个层kKmM℃°%])(?=[\u4e00-\u9fff]{2,})",
+                        "",
+                        sub_s.strip(),
+                    ).strip(" ，,：:")
+                    if not part or re.fullmatch(r"项目[不未]?", part):
+                        continue
+                    if re.match(r"^(?:拟建|本)项目辅助装置主要包括", part):
+                        continue
+                    if is_solid_waste and (
+                        re.match(r"^\d+(?:\.\d+)?\s*[\u4e00-\u9fff]{0,16}现有环保处理情况", part)
+                        or (
+                            any(k in part for k in ("废水", "合成废气", "混酸罐区", "尾气水洗"))
+                            and not any(k in part for k in ("固废", "危废", "暂存", "废弃物", "废包装", "委托有资质"))
+                        )
+                    ):
+                        continue
+                    if part not in cleaned_segments:
+                        cleaned_segments.append(part)
+            if not cleaned_segments:
+                return _fallback_util_desc(sys_name)
+            joined = "；".join(cleaned_segments)
+            if re.fullmatch(rf"{re.escape(sys_name)}\s*[（(][^）)]*[）)]", joined):
+                return _fallback_util_desc(sys_name)
+            if len(joined) <= 180:
+                res_s = joined
+            else:
+                acc: list[str] = []
+                cur_len = 0
+                for seg_item in cleaned_segments:
+                    add_len = len(seg_item) + (1 if acc else 0)
+                    if cur_len + add_len <= 180:
+                        acc.append(seg_item)
+                        cur_len += add_len
+                    else:
+                        break
+                res_s = "；".join(acc) if acc else _trim_complete_clause(joined, 180)
+            for _opn, _cls in (("(", ")"), ("（", "）")):
+                while res_s.count(_cls) > res_s.count(_opn):
+                    _i = res_s.rfind(_cls)
+                    res_s = res_s[:_i] + res_s[_i + 1 :]
+                while res_s.count(_opn) > res_s.count(_cls):
+                    _i = res_s.rfind(_opn)
+                    res_s = res_s[:_i] + res_s[_i + 1 :]
+            return res_s
 
         # 表3.1-3 项目组成及公用辅助工程依托利旧表
         comp_rows: list[list[str]] = []
@@ -1572,7 +1692,12 @@ class OHSPreEvalPlugin:
                 for i, p in enumerate(graph.workforce_posts)
             ],
             footnote=(
-                f"注：岗位明细汇总共 {sum(p.headcount_total for p in graph.workforce_posts)} 人（全表共 {len(graph.workforce_posts)} 个岗位）。"
+                (
+                    f"注：下表列示本项目关联车间及公辅全部岗位编制共 {sum_posts_hc} 人（{len(graph.workforce_posts)} 个岗位），"
+                    f"其中本项目实际新增定员 {decl_hc_int} 人并入对应生产班组协同作业，其余岗位依托现有在册人员统筹配置。"
+                    if is_split_hc
+                    else f"注：岗位明细汇总共 {sum_posts_hc} 人（全表共 {len(graph.workforce_posts)} 个岗位）。"
+                )
                 if graph.workforce_posts
                 else None
             ),
@@ -1603,6 +1728,17 @@ class OHSPreEvalPlugin:
         ) or any(
             k in (b.name or "") for b in graph.buildings for k in ("储罐", "贮罐", "罐区", "酸罐")
         )
+        ep_const_str = (
+            (getattr(ent.existing_plant, "construction_mode_summary", None) or "")
+            if ent.existing_plant
+            else ""
+        )
+        explicit_no_new_civil = bool(
+            re.search(
+                r"不涉及新建土建|不新建(?:主体)?(?:生产)?(?:厂房|车间)|无需新建土建|不新增土建|不涉及土建|租赁现有(?:已建)?(?:工业)?厂房",
+                f"{const_mode_str} {ep_const_str}",
+            )
+        )
         t_blds = None
         if graph.buildings:
             t_blds = add_table(
@@ -1624,7 +1760,13 @@ class OHSPreEvalPlugin:
                         f"{b.gross_floor_area_m2:g}" if b.gross_floor_area_m2 is not None else "—",
                         b.fire_hazard_class or "—",
                         b.fire_resistance_grade or "—",
-                        b.change_kind.value,
+                        (
+                            "依托现有（租赁既有厂房）"
+                            if explicit_no_new_civil
+                            and b.change_kind == AssetChangeKind.NEWLY_BUILT
+                            and not any(k in (b.name or "") for k in ("储罐", "罐区", "棚"))
+                            else b.change_kind.value
+                        ),
                     ]
                     for i, b in enumerate(graph.buildings)
                 ],
@@ -1676,6 +1818,29 @@ class OHSPreEvalPlugin:
             data_origin="source_extracted" if has_products else "template_fallback",
         )
 
+        def _clean_mat_composition(m) -> str:
+            comp_txt = (m.composition_pct or "").strip() or "—"
+            if "盐酸" in (m.name or "") and m.physical_state == PhysicalState.LIQUID and "37%" not in comp_txt:
+                m_pct = re.search(r"(\d+(?:\.\d+)?)\s*%", comp_txt)
+                if m_pct and float(m_pct.group(1)) >= 40.0:
+                    comp_txt = f"{comp_txt}（注：常压商品盐酸极限浓度约37%，原件数值疑为笔误，设计专篇须核实）"
+            return comp_txt
+
+        mat_names_joined = " ".join(m.name for m in graph.materials)
+        derived_trace_items = [
+            h.canonical_name
+            for h in hazards
+            if h.category == "化学有害因素"
+            and h.canonical_name in ("甲基丙烯酸甲酯", "甲醇")
+            and h.canonical_name not in mat_names_joined
+            and any("穿透" in s or "水解" in s or "裂解" in s for s in h.derived_sources)
+        ]
+        mat_footnote = None
+        if graph.materials:
+            mat_footnote = f"注：全项目登记原辅材料共计 {len(graph.materials)} 项，上表全量列示各项原辅材料及用量参数。"
+            if derived_trace_items:
+                mat_footnote += f" 此外，丙烯酸酯类/甲氧基硅烷等树脂或偶联剂组分在热加工、固化及微量水解反应环节可衍生或释放{'、'.join(derived_trace_items)}（已在第5章危害识别、毒理与接触限值中并表溯源）。"
+
         t_mats = add_table(
             f"{c_eng}.4",
             "T_MATERIALS",
@@ -1685,19 +1850,15 @@ class OHSPreEvalPlugin:
                 [
                     str(i + 1),
                     m.name,
-                    (m.physical_state.value if m.physical_state != PhysicalState.UNKNOWN else "—"),
-                    m.composition_pct or "—",
+                    format_material_state_display(m),
+                    _clean_mat_composition(m),
                     m.annual_usage.format_display("按配方核定"),
                     m.max_storage_amount.format_display("—"),
                     m.packaging_and_transport or "密闭包装/输送",
                 ]
                 for i, m in enumerate(graph.materials)
             ],
-            footnote=(
-                f"注：全项目登记原辅材料共计 {len(graph.materials)} 项，上表全量列示各项原辅材料及用量参数。"
-                if graph.materials
-                else None
-            ),
+            footnote=mat_footnote,
             sources=_collect_sources(graph.materials, [m.annual_usage for m in graph.materials[:10]], doc_fallback_sources),
             data_origin="source_extracted" if graph.materials else "template_fallback",
         )
@@ -1722,6 +1883,22 @@ class OHSPreEvalPlugin:
             data_origin="kb_matched",
         )
 
+        def _clean_eq_temp_display(eq_name: str, temp_str: str | None) -> str | None:
+            if not temp_str:
+                return None
+            if "/" in temp_str and not re.search(r"炉|窑|RTO|RRTO|焚烧|煅烧|熔融|裂解", eq_name or ""):
+                parts = [p.strip() for p in temp_str.split("/") if p.strip()]
+                parsed_nums: list[tuple[str, float]] = []
+                for pt in parts:
+                    m_n = re.search(r"-?\d+(?:\.\d+)?", pt)
+                    if m_n:
+                        parsed_nums.append((pt, float(m_n.group(0))))
+                if any(v <= 150.0 for _, v in parsed_nums) and any(v >= 450.0 for _, v in parsed_nums):
+                    kept = [pt for pt, v in parsed_nums if v < 450.0]
+                    if kept:
+                        return " / ".join(kept)
+            return temp_str
+
         # 表3.6-1 主要生产及公辅设备表 + 表3.6-2 工艺与设备布局检查表（严禁泄漏 U01_MAIN 或填充虚构材质/温压）
         t_equips = add_table(
             f"{c_eng}.6",
@@ -1737,7 +1914,7 @@ class OHSPreEvalPlugin:
                     eq.specification or "—",
                     eq.construction_material or "—",
                     str(eq.quantity_total),
-                    " / ".join(x for x in (eq.operating_temp_c, eq.operating_pressure_mpa) if x) or "—",
+                    " / ".join(x for x in (_clean_eq_temp_display(eq.name, eq.operating_temp_c), eq.operating_pressure_mpa) if x) or "—",
                     eq.change_kind.value,
                 ]
                 for i, eq in enumerate(graph.equipment)
@@ -2278,6 +2455,7 @@ class OHSPreEvalPlugin:
                             lst.append(cf)
 
         dist_rows: list[list[str]] = []
+        exposed_row_indices: list[int] = []
         covered_dist_norms: set[str] = set()
         for idx_p, p in enumerate(graph.workforce_posts, 1):
             role_kind, row_hz, default_op = _infer_post_hazards(
@@ -2289,13 +2467,18 @@ class OHSPreEvalPlugin:
                 for mk, m_factors in mon_hz_by_post.items():
                     if (p_clean_nm and (p_clean_nm in mk or mk in p_clean_nm)) or (w_clean_nm and (w_clean_nm in mk or mk in w_clean_nm)):
                         for mf in m_factors:
-                            if mf not in row_hz and len(row_hz) < 9:
+                            if mf not in row_hz and len(row_hz) < 16:
                                 row_hz.append(mf)
                 for item_h in row_hz:
                     covered_dist_norms.add(normalize_chem_name(item_h))
                 op_cell = _clean_operation_mode_text(p.operation_mode, default_op)
             else:
+                for item_h in row_hz:
+                    if item_h != "非直接接害作业":
+                        covered_dist_norms.add(normalize_chem_name(item_h))
                 op_cell = default_op
+            if role_kind not in ("admin_office", "security_logistics"):
+                exposed_row_indices.append(len(dist_rows))
             dist_rows.append(
                 [
                     str(idx_p),
@@ -2308,9 +2491,10 @@ class OHSPreEvalPlugin:
             )
         if not dist_rows:
             for idx_u, u in enumerate([x for x in graph.evaluation_units if x.is_in_scope], 1):
-                u_hz = [h.canonical_name for h in focus_hazards[:8]]
+                u_hz = [h.canonical_name for h in focus_hazards[:10]]
                 for item_h in u_hz:
                     covered_dist_norms.add(normalize_chem_name(item_h))
+                exposed_row_indices.append(len(dist_rows))
                 dist_rows.append(
                     [
                         str(idx_u),
@@ -2321,10 +2505,10 @@ class OHSPreEvalPlugin:
                         "、".join(u_hz),
                     ]
                 )
-        # 确保 T_OEL_CHEM 中所有重点化学/粉尘因子在表5.1-1中 100% 闭环覆盖（杜绝 WB-01 断链），同时吸收评价师闸口②锁定因素
+        # 单一危害总账全表闭环：确保全项目 hazards 中所有未排除化学、粉尘与物理因素均在表5.1-1落位
         active_req_factors: list[str] = []
-        for h in focus_hazards:
-            if h.category in ("化学有害因素", "粉尘"):
+        for h in hazards:
+            if h.category in ("化学有害因素", "粉尘", "物理因素"):
                 cn = h.canonical_name
                 if normalize_chem_name(cn) not in excluded_norm and cn not in active_req_factors:
                     active_req_factors.append(cn)
@@ -2341,26 +2525,49 @@ class OHSPreEvalPlugin:
             if normalize_chem_name(nm) not in covered_dist_norms
         ]
         if missing_from_dist:
-            # 优先并入直接关联的化验/储运/生产操作岗行；若仍有遗漏因子，一律补入采样化验及异常工况巡检岗实现 100% 闭环
-            for r_idx, dr in enumerate(dist_rows):
-                if dr[3] in ("装置操作及巡检岗",) or any(
-                    k in dr[3]
-                    for k in (
-                        "操作", "合成", "投料", "反应", "配料", "稀释",
-                        "包装", "灌装", "巡检", "生产", "工艺", "制造",
-                        "化验", "质检", "储运", "装卸", "辅助",
-                    )
-                ):
-                    existing_items = [x.strip() for x in dr[5].split("、") if x.strip()]
-                    for m_item in missing_from_dist[:8]:
-                        if m_item not in existing_items:
-                            existing_items.append(m_item)
-                            covered_dist_norms.add(normalize_chem_name(m_item))
-                    dr[5] = "、".join(existing_items)
-                    missing_from_dist = [nm for nm in active_req_factors if normalize_chem_name(nm) not in covered_dist_norms]
-                    if not missing_from_dist:
-                        break
-            if missing_from_dist:
+            for m_item in missing_from_dist:
+                cands: list[int] = []
+                if "工频电场" in m_item:
+                    cands = [
+                        i for i in exposed_row_indices
+                        if any(k in f"{dist_rows[i][2]} {dist_rows[i][3]}" for k in ("电工", "配电", "变电", "公辅", "维修", "机修"))
+                    ]
+                    if not cands:
+                        cands = [
+                            i for i in exposed_row_indices
+                            if any(k in dist_rows[i][3] for k in ("巡检", "操作", "包装", "装置", "生产"))
+                        ]
+                elif "粉尘" in m_item:
+                    cands = [
+                        i for i in exposed_row_indices
+                        if any(k in f"{dist_rows[i][2]} {dist_rows[i][3]} {dist_rows[i][4]}" for k in ("投料", "混料", "配料", "挤出", "包装", "造粒", "操作", "粉碎", "拆包"))
+                    ]
+                elif "高温" in m_item:
+                    cands = [
+                        i for i in exposed_row_indices
+                        if any(k in f"{dist_rows[i][2]} {dist_rows[i][3]} {dist_rows[i][4]}" for k in ("反应", "合成", "挤出", "热熔", "合胶", "干燥", "蒸发", "操作", "包装", "巡检", "生产"))
+                    ]
+                if not cands:
+                    cands = [
+                        i for i in exposed_row_indices
+                        if dist_rows[i][3] in ("装置操作及巡检岗",) or any(
+                            k in dist_rows[i][3]
+                            for k in (
+                                "操作", "合成", "投料", "混料", "配料", "挤出", "反应",
+                                "稀释", "包装", "灌装", "巡检", "生产", "工艺", "制造",
+                                "化验", "质检", "储运", "装卸", "辅助",
+                            )
+                        )
+                    ] or exposed_row_indices[:1]
+                target_idxs = cands[:2] if ("粉尘" in m_item or m_item in ("高温", "工频电场")) else cands[:1]
+                for r_idx in target_idxs:
+                    existing_items = [x.strip() for x in dist_rows[r_idx][5].split("、") if x.strip() and x.strip() != "非直接接害作业"]
+                    if m_item not in existing_items:
+                        existing_items.append(m_item)
+                        dist_rows[r_idx][5] = "、".join(existing_items)
+                        covered_dist_norms.add(normalize_chem_name(m_item))
+            still_missing = [nm for nm in active_req_factors if normalize_chem_name(nm) not in covered_dist_norms]
+            if still_missing:
                 default_unit = next((u.name for u in graph.evaluation_units if u.is_in_scope), "主体生产单元")
                 dist_rows.append(
                     [
@@ -2369,7 +2576,7 @@ class OHSPreEvalPlugin:
                         "工艺/化验与检维修辅助区",
                         "采样化验及异常工况巡检岗",
                         "密闭采样、通风柜分析与定期巡检",
-                        "、".join(missing_from_dist),
+                        "、".join(still_missing),
                     ]
                 )
 
@@ -2404,6 +2611,20 @@ class OHSPreEvalPlugin:
 
         # 表5.1-3 非正常工况、检维修及受限空间作业职业病危害辨识表（挂于 5.1.3）
         confined_carriers = detect_confined_space_carriers(graph)
+        small_sub_1m3_vessels: list[str] = []
+        for eq in graph.equipment:
+            if re.search(r"釜|罐|槽", eq.name or "") and eq.specification:
+                m_vol = re.search(r"(?:容积|V\s*=)?\s*(\d+(?:\.\d+)?)\s*(L|升|m[³3])", eq.specification, re.IGNORECASE)
+                if m_vol:
+                    v_num = float(m_vol.group(1))
+                    v_m3 = v_num / 1000.0 if m_vol.group(2).lower() in ("l", "升") else v_num
+                    if v_m3 < 1.0:
+                        small_sub_1m3_vessels.append(f"{eq.name}（{eq.specification}）")
+        small_vessel_tail = (
+            f" 另：新增小型容器/釜体（{'、'.join(list(dict.fromkeys(small_sub_1m3_vessels))[:6])}，单台容积 <1.0 m³）不属人员进入式受限空间，清釜检修严禁探身或人员入内，须采用密闭/机械冲洗。"
+            if small_sub_1m3_vessels
+            else ""
+        )
         abnormal_rows = build_abnormal_and_confined_space_rows(graph, hazards)
         t_abnormal = add_table(
             f"{c_haz}.1.3",
@@ -2413,8 +2634,10 @@ class OHSPreEvalPlugin:
             abnormal_rows,
             footnote=(
                 "注：带“[受限空间]”标识项须严格执行 GB 30871—2022《危险化学品企业特殊作业安全规范》与 GBZ/T 205—2007《密闭空间作业职业危害防护规范》八项硬性准入与监护要求。"
+                + small_vessel_tail
                 if confined_carriers
                 else "注：经核查全项目设备与建（构）筑物台账，本项目不涉及反应釜、储罐、地下池槽等人员进入式受限空间载体。"
+                + small_vessel_tail
             ),
             prefer_landscape=True,
             sources=_collect_sources(
@@ -2429,7 +2652,7 @@ class OHSPreEvalPlugin:
         # 表5.1-4 建设施工及设备安装调试阶段工种危害因素表（独立挂于 5.1.4 专节，依托/租赁现有厂房时剔除土方打桩空话）
         const_eq_sample = "、".join(dict.fromkeys(e.name for e in graph.equipment[:4] if e.name)) or "主体生产及公辅设备"
         has_chem_trial = any(m.physical_state in (PhysicalState.LIQUID, PhysicalState.GAS, PhysicalState.PASTE_SLURRY) for m in graph.materials)
-        ep_const_str = (
+        ep_const_str_514 = (
             (getattr(ent.existing_plant, "construction_mode_summary", None) or "")
             if ent.existing_plant
             else ""
@@ -2439,12 +2662,15 @@ class OHSPreEvalPlugin:
             and not any(k in (b.name or "") for k in ("储罐", "罐区", "棚"))
             for b in graph.buildings
         )
-        is_leased_or_existing_hall = bool(
-            re.search(
-                r"租赁|依托现有|利旧|无需新建土建|不新建厂房|不涉及新建土建|不新增土建|不涉及土建|现有车间内",
-                f"{const_mode_str} {ep_const_str}",
+        is_leased_or_existing_hall = explicit_no_new_civil or (
+            bool(
+                re.search(
+                    r"租赁|依托现有|利旧|现有车间内",
+                    f"{const_mode_str} {ep_const_str_514}",
+                )
             )
-        ) and not has_newly_built_civil_bldg
+            and not has_newly_built_civil_bldg
+        )
         const_rows = (
             [
                 ["1", "既有/租赁厂房局部隔断改造与设备基础微调", "安装钳工、装修调试工", "局部钻孔微尘、电动工具噪声、手传振动"],
@@ -2490,11 +2716,17 @@ class OHSPreEvalPlugin:
             data_origin="deterministic_derived",
         )
 
-        # 表5.2-1 化学有害因素与粉尘健康影响及法定职业病表 + 表5.2-2 物理因素健康影响表
+        # 表5.2-1 化学有害因素与粉尘健康影响及法定职业病表 + 表5.2-2 物理因素健康影响表（全项目识别因子 100% 闭环）
         chem_focus = [h for h in focus_hazards if h.category in ("化学有害因素", "粉尘")]
         chem_only_focus = [h for h in focus_hazards if h.category == "化学有害因素"]
         dust_only_focus = [h for h in focus_hazards if h.category == "粉尘"]
         phys_focus = [h for h in focus_hazards if h.category == "物理因素"]
+        all_chem_dust = list(chem_focus) + [
+            h for h in hazards if h.category in ("化学有害因素", "粉尘") and h not in chem_focus
+        ]
+        all_phys = list(phys_focus) + [
+            h for h in hazards if h.category == "物理因素" and h not in phys_focus
+        ]
 
         t_health_chem = add_table(
             f"{c_haz}.2",
@@ -2511,7 +2743,7 @@ class OHSPreEvalPlugin:
                     _trim_complete_clause(hz.health_effect_summary, 80),
                     hz.occupational_disease_name,
                 ]
-                for i, hz in enumerate(chem_focus)
+                for i, hz in enumerate(all_chem_dust)
             ],
             prefer_landscape=True,
             sources=[
@@ -2534,7 +2766,7 @@ class OHSPreEvalPlugin:
                     hz.health_effect_summary,
                     hz.occupational_disease_name,
                 ]
-                for i, hz in enumerate(phys_focus)
+                for i, hz in enumerate(all_phys)
             ],
             sources=[
                 _kb_source("国卫职健发〔2024〕39号", "《职业病分类和目录》"),
@@ -2545,12 +2777,32 @@ class OHSPreEvalPlugin:
 
         # 表5.3-1 化学有害因素及粉尘职业接触限值表（采用 GBZ 2.1—2019 规范术语“峰接触浓度（PE）”）
         chem_with_oel = [
-            hz for hz in chem_focus if (hz.mac_str != "—" or hz.pctwa_str != "—" or hz.pcstel_str != "—")
+            hz for hz in all_chem_dust if (hz.mac_str != "—" or hz.pctwa_str != "—" or hz.pcstel_str != "—")
         ]
-        chem_no_oel = [hz.canonical_name for hz in chem_focus if hz not in chem_with_oel]
+        chem_no_oel = [hz.canonical_name for hz in all_chem_dust if hz not in chem_with_oel]
         oel_footnote = "注：“—”表示标准未规定该项指标限值；对仅规定 PC-TWA 未规定 PC-STEL 的化学有害因素与粉尘，依据 GBZ 2.1—2019 §4.2.2 控制峰接触浓度（PE）；“皮”指可经完整皮肤吸收，“敏”指具有致敏作用，“G1”指确认人类致癌物。"
         if chem_no_oel:
             oel_footnote += f" 现行 GBZ 2.1—2019 暂未规定接触限值的已识别目录组分（{'、'.join(chem_no_oel)}）参照 GBZ/T 298—2017 开展职业健康风险评估。"
+
+        def _format_oel_pctwa_cell(hz: EvaluatedHazardFactor) -> str:
+            if hz.canonical_name == "矽尘":
+                sio2_recs = kb.lookup_oel("矽尘")
+                tiers: dict[str, dict[str, str]] = {}
+                for rec in sio2_recs:
+                    cond = (rec.conditions or "").strip()
+                    ot = (rec.oel_type or "").upper()
+                    if cond:
+                        if "总尘" in ot:
+                            tiers.setdefault(cond, {})["总尘"] = rec.value_raw
+                        elif "呼尘" in ot:
+                            tiers.setdefault(cond, {})["呼尘"] = rec.value_raw
+                if len(tiers) >= 2:
+                    tier_parts = [
+                        f"{cond.replace(' %', '%')}（总尘{vals.get('总尘', '—')}/呼尘{vals.get('呼尘', '—')}）"
+                        for cond, vals in tiers.items()
+                    ]
+                    return "；".join(tier_parts)
+            return hz.pctwa_str
 
         t_oel_chem = add_table(
             f"{c_haz}.3",
@@ -2560,10 +2812,10 @@ class OHSPreEvalPlugin:
             [
                 [
                     str(i + 1),
-                    hz.canonical_name,
+                    hz.canonical_name + ("" if hz.is_focus_hazard else "（微量关注）"),
                     hz.cas or "—",
                     hz.mac_str,
-                    hz.pctwa_str,
+                    _format_oel_pctwa_cell(hz),
                     hz.pcstel_str,
                     format_pe_display(hz.excursion_or_note),
                 ]
@@ -2574,6 +2826,12 @@ class OHSPreEvalPlugin:
             data_origin="kb_matched",
         )
 
+        has_power_freq_ef = any("工频电场" in h.canonical_name for h in hazards) or any(
+            "工频电场" in " ".join(str(c) for c in r)
+            for tb in tables
+            if tb.table_id == "T_PUBLIC_UTILITY_HAZARDS"
+            for r in tb.rows
+        )
         t_oel_noise = add_table(
             f"{c_haz}.3",
             "T_OEL_NOISE",
@@ -2584,6 +2842,11 @@ class OHSPreEvalPlugin:
                 ["每周工作5d，每天工作≠8h（LEX,8h 等效计算）", "85", "会议室、科研实验设计室 ≤55~60 dB(A)"],
                 ["每周工作≠5d（计算40h等效声级 LEX,W）", "85", "脉冲噪声峰值声压级 Lpeak ≤140 dB（每日接触≤100次）"],
             ],
+            footnote=(
+                "注：工作场所工频电场（50 Hz）8h 职业接触限值为 5 kV/m（依据 GBZ 2.2—2007 第6条）。"
+                if has_power_freq_ef
+                else None
+            ),
             sources=[_kb_source("GBZ 2.2—2007", "《工作场所有害因素职业接触限值 第2部分：物理因素》", "§11")],
             data_origin="kb_matched",
         )
@@ -2683,7 +2946,7 @@ class OHSPreEvalPlugin:
         )[:4]
         heat_eq_phrase = "、".join(heat_eq_samples) if heat_eq_samples else "高温产热设备及热媒/蒸汽管道"
 
-        def _clean_prot_tech_param(raw_param: str | None) -> str:
+        def _clean_prot_tech_param(raw_param: str | None, pf_name: str | None = None) -> str:
             txt = (raw_param or "").strip()
             if not txt:
                 return "密闭负压捕集排风"
@@ -2692,17 +2955,32 @@ class OHSPreEvalPlugin:
                 r"[，,]\s*(?:现有|拟建|新增)?[^，,。；\n]{2,16}(?:处理|配套|用于|负责)$",
                 "。",
                 txt,
-            )
-            return txt.strip()
+            ).strip()
+            m_bag_fv = re.search(r"过滤风速[:：\s]*(\d+(?:\.\d+)?)\s*m/s", txt, re.IGNORECASE)
+            if m_bag_fv and float(m_bag_fv.group(1)) > 0.1 and "常规为" not in txt:
+                txt = f"{txt}（原件标注值疑为风管风速或单位笔误，袋式除尘常规为0.6~1.5 m/min，设计专篇须复核）"
+            if pf_name:
+                m_cnt_q = re.search(
+                    r"(\d+)\s*[台个套][^。；\n]{0,12}?风量\s*(\d[\d,]*(?:\.\d+)?)\s*(?:m[³3]/h|CMH)",
+                    pf_name,
+                    re.IGNORECASE,
+                )
+                m_stated_emg = re.search(r"事故风量[:：\s]*(\d[\d,]*(?:\.\d+)?)\s*(?:m[³3]/h|CMH)?", txt, re.IGNORECASE)
+                if m_cnt_q and m_stated_emg:
+                    rated_total = int(m_cnt_q.group(1)) * float(m_cnt_q.group(2).replace(",", ""))
+                    stated_q = float(m_stated_emg.group(1).replace(",", ""))
+                    if rated_total > 0 and stated_q > 1.4 * rated_total:
+                        txt = f"{txt}（注：本组 {m_cnt_q.group(1)} 台额定总风量为 {rated_total:,.0f} m³/h，原件所列 {stated_q:,.0f} m³/h 系同区域风机组合计口径，专篇按台组拆分校核）"
+            return txt
 
         prot_rows_data = (
             [
                 [
                     str(i + 1),
-                    pf.category,
+                    "、".join(dict.fromkeys(tok.strip() for tok in re.split(r"[、，,]+", pf.category or "") if tok.strip())) or pf.category,
                     pf.name,
                     pf.served_locations_or_equipment,
-                    _clean_prot_tech_param(pf.technical_params),
+                    _clean_prot_tech_param(pf.technical_params, pf.name),
                     pf.change_kind.value,
                 ]
                 for i, pf in enumerate(graph.protection_facilities)
@@ -2860,17 +3138,27 @@ class OHSPreEvalPlugin:
         )
 
         gas_det_rows = build_gas_detector_schedule_rows(graph, hazards, kb)
+        has_real_gas_detectors = bool(gas_det_rows) and any(
+            any(c not in ("—", "-", "", "/") for c in r) for r in gas_det_rows
+        )
+        non_det_rationale = summarize_non_detector_chemical_rationale(graph, hazards, gas_det_rows)
+        gas_det_footnote_base = (
+            "注：有毒气体报警设定值严格依据 GBZ/T 223—2009（预报值 ≤1/2 MAC 或 1/2 PC-STEL，警报值 ≤MAC 或 PC-STEL；无 MAC/PC-STEL 者按 GBZ 2.1—2019 峰接触浓度（PE）折算），可燃气体依据 GB/T 50493—2019（一级 ≤25% LEL、二级 ≤50% LEL），均须远传 24h 值守控制室并联锁事故风机。"
+            if has_real_gas_detectors
+            else "注：本项目主要生产工艺不涉及气态或大宗高挥发性有毒/可燃介质释放源，不强制要求布设固定式气体检测报警仪。"
+        )
+        gas_det_footnote = (
+            f"{gas_det_footnote_base} 未单设固定式气体探头化学介质补充依据：{non_det_rationale}"
+            if non_det_rationale
+            else gas_det_footnote_base
+        )
         t_gas_det = add_table(
             f"{c_emg}.1",
             "T_GAS_DETECTORS",
             "工作场所固定式有毒/可燃气体检测报警仪设置点位、预报/警报阈值及安装高度校核表（依据 GBZ/T 223—2009、GB/T 50493—2019）",
             [["序号", "监测场所/工段", "探测介质", "探测器类别", "预报值(GBZ/T 223)", "警报值(联锁阈值)", "安装高度与覆盖半径要求", "现状/拟配核查"]],
             gas_det_rows,
-            footnote=(
-                "注：有毒气体报警设定值严格依据 GBZ/T 223—2009（预报值 ≤1/2 MAC 或 1/2 PC-STEL，警报值 ≤MAC 或 PC-STEL；无 MAC/PC-STEL 者按 GBZ 2.1—2019 峰接触浓度（PE）折算），可燃气体依据 GB/T 50493—2019（一级 ≤25% LEL、二级 ≤50% LEL），均须远传 24h 值守控制室并联锁事故风机。"
-                if gas_det_rows
-                else "注：本项目主要生产工艺不涉及气态或大宗高挥发性有毒/可燃介质释放源，不强制要求布设固定式气体检测报警仪。"
-            ),
+            footnote=gas_det_footnote,
             prefer_landscape=True,
             sources=_collect_sources(
                 graph.emergency_configs,
@@ -2897,6 +3185,8 @@ class OHSPreEvalPlugin:
         # ==================== 第 8 章个体防护用品表格 ====================
         has_ppe_cfg = bool(graph.ppe_configs)
         ppe_quant_rows = build_ppe_and_noise_quant_rows(graph, hazards, mon_summaries)
+        need_ax_upgrade = any("AX型" in " ".join(r) for r in ppe_quant_rows)
+        need_snr_upgrade = any("SNR 20~25" in " ".join(r) for r in ppe_quant_rows)
         if has_ppe_cfg:
             ppe_rows_data = []
             last_ppe_post = "主体生产及公辅作业岗位"
@@ -2906,12 +3196,26 @@ class OHSPreEvalPlugin:
                     last_ppe_post = cur_post
                 else:
                     cur_post = last_ppe_post
+                spec_str = (pp.model_or_spec or "").strip() or "符合 GB 39800.1 / LA认证型号"
+                item_blob = f"{pp.item_name} {spec_str}"
+                if (
+                    need_ax_upgrade
+                    and any(k in item_blob for k in ("防毒", "过滤", "半面罩", "6001", "A型"))
+                    and "AX" not in spec_str
+                ):
+                    spec_str = f"{spec_str}（依表{c_ppe}.1-2核定，接触低沸点物质时须升级为 AX 型滤毒盒，GB 2890—2022）"
+                elif (
+                    need_snr_upgrade
+                    and any(k in item_blob for k in ("耳塞", "耳罩", "护听", "3M 1100", "防噪"))
+                    and "SNR 20~25" not in spec_str
+                ):
+                    spec_str = f"{spec_str}（依 GB 23466—2025 核定宜配 SNR 20~25 dB 防过度保护型号）"
                 ppe_rows_data.append(
                     [
                         str(i + 1),
                         cur_post,
                         pp.item_name,
-                        pp.model_or_spec or "符合 GB 39800.1 / LA认证型号",
+                        spec_str,
                         pp.issue_quantity_and_cycle or "按失效期定期更换",
                     ]
                 )
@@ -2980,16 +3284,33 @@ class OHSPreEvalPlugin:
         sign_rows: list[list[str]] = [
             ["1", "厂区及主体生产车间入口", "综合职业病危害信息", "职业病危害公告栏", "公布规章制度、操作规程、应急措施及年度最新检测结果"],
         ]
-        if chem_only_focus:
-            chem_sign_names = "、".join(h.canonical_name for h in chem_only_focus[:6])
-            ht_prefix = "【警告/高毒】当心中毒、当心腐蚀；" if any(h.is_highly_toxic for h in chem_only_focus) else "【警告】当心中毒、当心腐蚀；"
+        non_focus_chem = [
+            h
+            for h in hazards
+            if not h.is_focus_hazard
+            and h.category == "化学有害因素"
+            and (h.is_highly_toxic or len(chem_only_focus) <= 6)
+        ]
+        sign_chem_list = list(chem_only_focus) + non_focus_chem
+        if sign_chem_list:
+            chem_sign_names = "、".join(h.canonical_name for h in sign_chem_list[:6])
+            ht_prefix = (
+                "【警告/高毒】当心中毒、当心腐蚀；"
+                if any(h.is_highly_toxic for h in sign_chem_list)
+                else "【警告】当心中毒、当心腐蚀；"
+            )
+            loc_str = (
+                "主体工艺生产区、化学品储运区及取样操作位"
+                if chem_only_focus
+                else "涉微量/残留高毒化学品加料、热熔挤出及局部抽风工位"
+            )
             sign_rows.append(
                 [
                     str(len(sign_rows) + 1),
-                    "主体工艺生产区、化学品储运区及取样操作位",
+                    loc_str,
                     chem_sign_names,
                     f"【禁止】禁止烟火；{ht_prefix}【指令】必须戴防毒面具、必须戴护目镜、注意通风",
-                    "醒目位置悬挂对应化学毒物中文警示说明告知卡（载明理化特性、健康危害、应急急救措施）",
+                    "醒目位置悬挂对应化学毒物中文警示说明告知卡（载明理化特性、健康危害、应急急救措施，高毒物品依 GBZ/T 203—2007 设置）",
                 ]
             )
         if dust_only_focus:
@@ -3193,8 +3514,25 @@ class OHSPreEvalPlugin:
         project_has_rto_in_pf = any(
             k in pf_route_blob for k in ("RTO", "RRTO", "焚烧", "蓄热氧化")
         )
+        ep_rto_parts: list[str] = [
+            *(f"{u.system_type} {u.description or ''}" for u in graph.utilities),
+            *(b.name for b in graph.buildings),
+        ]
+        if ent.existing_plant is not None:
+            ep_obj = ent.existing_plant
+            ep_rto_parts.extend(
+                [
+                    ep_obj.existing_products_summary or "",
+                    ep_obj.three_simultaneities_history or "",
+                    *(ep_obj.relied_capacity_margins or []),
+                ]
+            )
+        existing_plant_has_rto = any(
+            k in " ".join(ep_rto_parts).upper() for k in ("RTO", "RRTO", "焚烧", "蓄热")
+        )
         project_routes_non_rto = (
-            bool(graph.protection_facilities)
+            existing_plant_has_rto
+            and bool(graph.protection_facilities)
             and not project_has_rto_in_pf
             and any(k in pf_route_blob for k in ("活性炭", "DA0", "布袋除尘", "水洗塔", "碱洗塔"))
         )
@@ -3255,6 +3593,29 @@ class OHSPreEvalPlugin:
             raw_hist = (ep.three_simultaneities_history or "").strip()
             clean_hist = "" if _HEADING_PREFIX_NOISE_RE.match(raw_hist) else raw_hist
             ep_const_mode = getattr(ep, "construction_mode_summary", None) or getattr(ent, "construction_mode_summary", None)
+            existing_eq_list_21 = list(
+                dict.fromkeys(
+                    e.name.strip()
+                    for e in graph.equipment
+                    if e.name and e.name.strip() and e.change_kind != AssetChangeKind.NEWLY_BUILT
+                )
+            )
+            new_eq_list_21 = list(
+                dict.fromkeys(
+                    e.name.strip()
+                    for e in graph.equipment
+                    if e.name and e.name.strip() and e.change_kind == AssetChangeKind.NEWLY_BUILT
+                )
+            )
+            eq_boundary_fact_21 = ""
+            if existing_eq_list_21:
+                ex_eq_str = "、".join(existing_eq_list_21[:12]) + ("等" if len(existing_eq_list_21) > 12 else "")
+                new_tail = (
+                    f"（本次改扩建/技改拟新增设备如{'、'.join(new_eq_list_21[:8])}{'等' if len(new_eq_list_21) > 8 else ''}属于拟建新增设施，严禁混入既有现状设备）"
+                    if new_eq_list_21
+                    else ""
+                )
+                eq_boundary_fact_21 = f"既有厂区依托/利旧及改造主体设备边界：仅限于 {ex_eq_str}{new_tail}。"
             add_card(
                 "2.1",
                 "现有企业规模、定员及历史“三同时”履行脉络",
@@ -3266,6 +3627,7 @@ class OHSPreEvalPlugin:
                         if ep_const_mode
                         else []
                     ),
+                    *([eq_boundary_fact_21] if eq_boundary_fact_21 else []),
                     (f"企业历次建设项目职业卫生及安全环保验收备案情况：{clean_hist}。" if clean_hist else "企业现有主体装置已依法开展职业病危害现状评价及日常定期检测。"),
                     *([non_rto_boundary_fact] if non_rto_boundary_fact else []),
                     f"历年职业病发生情况：{ep.occupational_disease_history}。",
@@ -3514,7 +3876,15 @@ class OHSPreEvalPlugin:
             [
                 f"相关核查与统计明细见{t_prods.table_number}《{t_prods.title}》、{t_mats.table_number}《{t_mats.title}》与{t_physchem.table_number}《{t_physchem.title}》。",
                 f"全项目登记原辅材料共 {len(graph.materials)} 项，代表性核心物料包括：{'、'.join(rep_mat_names_dedup[:12])}。",
-                (f"其中列入《高毒物品目录（2003年版）》的物质为：{'、'.join(ht_names)}，须实施最高等级密闭负压与报警联锁管控。" if ht_names else "经逐一比对《高毒物品目录（2003年版）》，主要原辅材料不涉及法定高毒目录物质。"),
+                (
+                    (
+                        f"其中列入《高毒物品目录（2003年版）》的物质为：{'、'.join(ht_names)}，须实施最高等级密闭负压与报警联锁管控。"
+                        if has_real_gas_detectors
+                        else f"其中列入《高毒物品目录（2003年版）》的痕量/残留组分包括：{'、'.join(ht_names)}，须在涉毒工位实施局部负压排风、中文警示告知与定期检测监护（不涉及大量高毒液体/气体突发泄漏源，无需强设固定式有毒气体报警联锁）。"
+                    )
+                    if ht_names
+                    else "经逐一比对《高毒物品目录（2003年版）》，主要原辅材料不涉及法定高毒目录物质。"
+                ),
             ],
             {"原辅材料总数": f"{len(graph.materials)} 项"},
             stds_34,
@@ -3664,15 +4034,21 @@ class OHSPreEvalPlugin:
         if "小于类比" in scale_verdict or "大于类比" in scale_verdict:
             cmp_diff_notes.append(f"产能规模差异（{scale_verdict}）")
         cmp_diff_tail = f"；同时如实辨识出{'、'.join(cmp_diff_notes)}" if cmp_diff_notes else ""
+        headcount_locked_str = graph.project_headcount_total.format_display("")
+        ana1_facts = [
+            f"相关核查与统计明细见{t_comp.table_number}《{t_comp.title}》。",
+            f"选取“{ab_disp}”作为类比对象（关联关系：{ab.relation_to_target if ab else '同类工艺'}），在行业分类、核心原辅材料、生产工艺路线及地域气象条件上具备良好可比性{cmp_diff_tail}。",
+        ]
+        ana1_locked: dict[str, str] = {}
+        if re.search(r"\d+", headcount_locked_str):
+            ana1_facts.append(f"本项目核定劳动定员 {headcount_locked_str}，类比分析时与类比企业既有定员差异已单列区分，严禁混同。")
+            ana1_locked["本项目核定劳动定员"] = headcount_locked_str
         add_card(
             f"{c_ana}.1",
             "类比项目选择依据与多维工程可比性论证",
             VerdictConclusion.COMPLIANT,
-            [
-                f"相关核查与统计明细见{t_comp.table_number}《{t_comp.title}》。",
-                f"选取“{ab_disp}”作为类比对象（关联关系：{ab.relation_to_target if ab else '同类工艺'}），在行业分类、核心原辅材料、生产工艺路线及地域气象条件上具备良好可比性{cmp_diff_tail}。",
-            ],
-            {},
+            ana1_facts,
+            ana1_locked,
             ["GBZ/T 196—2025《建设项目职业病危害预评价技术标准》"],
         )
 
@@ -3761,6 +4137,7 @@ class OHSPreEvalPlugin:
                         if has_verified_ab_rep
                         else f"现有类比资料中未单列类比对象“{ab_disp}”工作场所空气中化学有害因素及粉尘实测数据（严禁虚构化学实测合格率），本项目统一采用 GBZ/T 298—2017 接触指数法(F.3.2)结合工程源强开展预测评估。"
                     ),
+                    "本节零实测数值硬红线：现有类比资料仅提供定性达标汇总，未附逐点原始检测数值记录，正文中严禁自行编造任何具体的实测浓度、声级或温湿度数值（如具体 mg/m³、dB(A) 实测范围），仅可客观转述归档汇总达标结论并说明数据局限性。",
                 ],
                 {},
                 ["GBZ 2.1—2019《工作场所有害因素职业接触限值 第1部分：化学有害因素》", "GBZ/T 298—2017《工作场所化学有害因素职业健康风险评估技术导则》"],
@@ -3778,7 +4155,7 @@ class OHSPreEvalPlugin:
             [
                 f"相关核查与统计明细见{t_exam.table_number}《{t_exam.title}》。",
                 exam_fact_44,
-                "资料不确定度评估：类比检测在满负荷正常工况下采样，但本项目新增/改造装置产能及局部自动化水平有所优化，外推预测时已充分考虑产能变化与新增排风净化裕量。",
+                "资料不确定度与可信度边界分析（GBZ/T 196—2025）：类比检测基于同类正常满负荷工况；针对类比原件未单列逐岗工作日写实记录或逐点化学检测原始明细的部分，本项目采用现行工程规程及工艺参数按保守最不利工况折算接触时长，并通过 GBZ/T 298—2017 半定量风险评估补充校核；工程建成试生产及控制效果评价阶段须开展现场个体采样检测与实际工时复核。",
             ],
             {},
             ["GBZ/T 196—2025《建设项目职业病危害预评价技术标准》", "GBZ 188—2025《职业健康监护技术规范》"],
@@ -3836,8 +4213,8 @@ class OHSPreEvalPlugin:
 
         abn_cat_names = "、".join(r[1] for r in abnormal_rows)
         confined_fact_513 = (
-            f"受限空间高危作业专项辨识：经逐项扫描设备台账与构筑物结构，本项目存在 {'、'.join(confined_carriers[:12])} 等典型受限空间载体；"
-            "在清釜、进罐、清淤或内件动火检修期间，釜罐壁残存物料/污泥受扰动易瞬间释放高浓度有毒气体，且氮气吹扫置换残留或器壁氧化耗氧极易引发氧含量低于 19.5% VOL 的闪电式缺氧窒息，必须严格执行 GB 30871—2022 与 GBZ/T 205—2007 受限空间八项硬性准入与监护措施。"
+            f"受限空间高危作业专项辨识：经逐项扫描设备台账与构筑物结构，本项目存在 {'、'.join(confined_carriers)} 等典型受限空间载体；"
+            f"在{format_confined_action_phrase(confined_carriers)}或内件动火检修期间，容器或池体内壁残存物料/污泥受扰动易瞬间释放高浓度有毒气体，且氮气吹扫置换残留或器壁氧化/微生物耗氧极易引发氧含量低于 19.5% VOL 的闪电式缺氧窒息，必须严格执行 GB 30871—2022 与 GBZ/T 205—2007 受限空间八项硬性准入与监护措施。"
             if confined_carriers
             else "受限空间载体排查结论：经核查全项目设备台账与建（构）筑物结构，本项目为机台式/敞开式加工车间，不涉及反应釜、储罐、地下污水调节池或大型密闭塔槽等人员进入式受限空间载体，检维修管控重点集中于停机断电挂牌上锁（LOTO）、局部排风维护与热态部件防烫。"
         )
@@ -3863,6 +4240,7 @@ class OHSPreEvalPlugin:
                 f"相关核查与统计明细见{t_abnormal.table_number}《{t_abnormal.title}》（共识别 {len(abnormal_rows)} 类非稳态及特殊检维修场景：{abn_cat_names}）。",
                 "非稳态峰值暴露机理分析：在开停车吹扫置换、机泵机械密封与阀门法兰拆检、动火补焊及环保治理设施（滤袋清灰、废活性炭拆换或喷淋塔填料冲洗）维护期间，密闭围护系统暂时打开，残液挥发、吸附质脱附或积尘扰动易在作业人员呼吸带形成远高于稳态生产的短时峰值暴露，伴随电焊烟尘、锰及其无机化合物、氮氧化物及紫外弧光接触。",
                 confined_fact_513,
+                *([small_vessel_tail.strip()] if small_vessel_tail.strip() else []),
             ],
             {},
             stds_513,
@@ -3903,9 +4281,15 @@ class OHSPreEvalPlugin:
             VerdictConclusion.COMPLIANT,
             [
                 f"相关核查与统计明细见{t_health_chem.table_number}《{t_health_chem.title}》与{t_health_phys.table_number}《{t_health_phys.title}》。",
+                f"全项目共识别职业病危害因素 {len(hazards)} 项（其中化学有害因素与粉尘合计 {len(all_chem_dust)} 项、物理因素 {len(all_phys)} 项；经初筛重点评价因素 {len(focus_hazards)} 项，其余 {max(0, len(hazards) - len(focus_hazards))} 项微量或低暴露因子已并表列示健康损害与职业禁忌证）。",
                 (f"重点关注列入《高毒物品目录》物质：{'、'.join(ht_names)}，具强烈皮肤黏膜腐蚀/全身急性中毒风险。" if ht_names else "项目不涉及《高毒物品目录》物质，重点防范有机蒸气麻醉刺激、酸碱化学灼伤、粉尘致尘肺及高噪听力损伤。"),
             ],
-            {"重点化学及粉尘因素": f"{len(chem_focus)} 项", "物理因素": f"{len(phys_focus)} 项"},
+            {
+                "识别危害因素总数": f"{len(hazards)} 项",
+                "重点评价因素数": f"{len(focus_hazards)} 项",
+                "重点化学及粉尘因素": f"{len(chem_focus)} 项",
+                "物理因素": f"{len(phys_focus)} 项",
+            },
             ["《职业病分类和目录》（国卫职健发〔2024〕39号）", "GBZ 2.1—2019《工作场所有害因素职业接触限值 第1部分：化学有害因素》"],
         )
 
@@ -4014,15 +4398,30 @@ class OHSPreEvalPlugin:
             ),
         )
 
+        has_noise_exceed_612 = any("噪声" in s for s in phys_exceed_details)
         add_card(
             f"{c_prot}.1.2",
             "防噪声振动与防暑防寒工程措施分析",
-            VerdictConclusion.EXPECTED_COMPLIANT,
+            VerdictConclusion.BASICALLY_COMPLIANT if has_noise_exceed_612 else VerdictConclusion.EXPECTED_COMPLIANT,
             [
                 f"采购低噪声动力设备、泵及风机，设置减振底座、弹性软接头及独立机房建筑隔声，中控室采用双层隔声门窗；{heat_eq_phrase}敷设保温绝热层（外表面温度≤50℃），车间辅以机械排风，中控与化验室设空调降温。",
+                *(
+                    [
+                        f"类比高噪超标岗位工程治理量化硬要求（{'；'.join(phys_exceed_details[:4])}）：严守“工程控制优先于个体防护”原则，须优先对高噪产噪机组加设全封闭/半封闭吸隔声罩（设计隔声量 ≥15~20 dB(A)）、安装阻尼弹簧/橡胶复合减振器（减振传递率衰减 ≥80%）及消声器，确保工程降噪治理后操作岗位 8h 等效声级 LEX,8h ≤ 85 dB(A)；个体防噪护听器仅作辅助补充防护。"
+                    ]
+                    if has_noise_exceed_612
+                    else []
+                ),
             ],
             {},
             ["GBZ 1—2010《工业企业设计卫生标准》", "GB/T 50087—2013《工业企业噪声控制设计规范》"],
+            recs=(
+                [
+                    f"针对高噪超标区域（{'；'.join(phys_exceed_details[:2])}）在设计专篇明确隔声罩（隔声量≥15~20 dB(A)）与减振器量化设计参数，确保工程降噪后 LEX,8h ≤ 85 dB(A)"
+                ]
+                if has_noise_exceed_612
+                else []
+            ),
             sources=_collect_sources(graph.protection_facilities, graph.equipment[:6]),
         )
 
@@ -4071,7 +4470,13 @@ class OHSPreEvalPlugin:
         no_gas_detector_fact = (
             "固定式气体检测报警约束：本工程不涉及大量高挥发有毒或可燃气体突发大量释放源，"
             "按 GBZ/T 223—2009 与 GB/T 50493—2019 不强制要求布设固定式气体检测报警仪（已登记便携式检查或仅局部可燃尾气监测者依附表口径表述），正文中严禁自行编造固定式探测器台数、监测介质或报警设定值。"
-            if not gas_det_rows
+            if not has_real_gas_detectors
+            else ""
+        )
+        portable_vs_fixed_fact = (
+            "监测配置口径边界：企业现状台账系在投料或作业工位配备便携式气体检测仪用于巡检监测，"
+            "尚未全面布设固定式声光报警联锁仪；下阶段职业病防护设施设计专篇须按附表点位与安装高度要求补齐固定式报警联锁系统，严禁在正文中将便携式检测仪混写为已建固定式报警系统。"
+            if (has_real_gas_detectors and any("便携式" in " ".join(r) for r in gas_det_rows))
             else ""
         )
         add_card(
@@ -4082,6 +4487,8 @@ class OHSPreEvalPlugin:
                 f"相关核查与统计明细见{t_emg.table_number}《{t_emg.title}》与{t_gas_det.table_number}《{t_gas_det.title}》。",
                 tech_profile["emergency_desc"],
                 *([no_gas_detector_fact] if no_gas_detector_fact else []),
+                *([portable_vs_fixed_fact] if portable_vs_fixed_fact else []),
+                *([f"未单设固定式气体探头化学介质技术说明：{non_det_rationale}"] if non_det_rationale else []),
                 *([hf_emg_fact_71] if hf_emg_fact_71 else []),
                 *([confined_eight_measures] if confined_eight_measures else []),
             ],
@@ -4132,16 +4539,36 @@ class OHSPreEvalPlugin:
         )
 
         # 第 9 章职业卫生管理、体检与经费判定卡
+        existing_ep_91 = graph.enterprise.existing_plant if has_existing else None
+        if existing_ep_91 and existing_ep_91.management_rules:
+            established_rule_cnt = sum(
+                1
+                for r in existing_ep_91.management_rules
+                if getattr(r, "is_established", True)
+                and not any(k in (r.execution_summary or "") for k in ("拟制定", "拟设置", "拟签订", "拟完善", "拟建立"))
+            )
+        else:
+            established_rule_cnt = 13
+        need_rule_completion = has_existing and 0 < established_rule_cnt < 13
         add_card(
             f"{c_mgmt}.1",
             "职业卫生管理机构、规章制度与工作场所警示标识符合性评价",
-            VerdictConclusion.EXPECTED_COMPLIANT,
+            VerdictConclusion.BASICALLY_COMPLIANT if need_rule_completion else VerdictConclusion.EXPECTED_COMPLIANT,
             [
                 f"相关核查与统计明细见{t_signs.table_number}《{t_signs.title}》与{t_chk_mgmt.table_number}《{t_chk_mgmt.title}》。",
-                "建设单位设立职业卫生管理机构并配备专（兼）职管理人员，健全 13 项法定管理制度与岗位操作规程，落实劳动合同如实告知并在重点危害区域规范设置公告栏、警示标识及中文警示说明。",
+                (
+                    f"建设单位现已建立 {established_rule_cnt} 项职业卫生管理制度，设立管理机构并配备专（兼）职管理人员；投产前须结合本次改扩建工程同步补齐至 13 项法定管理制度与岗位操作规程，落实劳动合同如实告知并在重点危害区域规范设置公告栏、警示标识及中文警示说明。"
+                    if need_rule_completion
+                    else "建设单位设立职业卫生管理机构并配备专（兼）职管理人员，健全 13 项法定管理制度与岗位操作规程，落实劳动合同如实告知并在重点危害区域规范设置公告栏、警示标识及中文警示说明。"
+                ),
             ],
             {},
             ["《工作场所职业卫生管理规定》（国家卫生健康委令第5号）", "GBZ 158—2003《工作场所职业病危害警示标识》", "GBZ/T 225—2010《用人单位职业病防治指南》"],
+            recs=(
+                [f"投产前将现有 {established_rule_cnt} 项职业卫生管理制度补齐至全套 13 项法定制度并修订发布对应岗位操作规程"]
+                if need_rule_completion
+                else []
+            ),
         )
 
         add_card(
@@ -4185,6 +4612,122 @@ class OHSPreEvalPlugin:
             ["GBZ/T 196—2025《建设项目职业病危害预评价技术标准》"],
         )
 
+        def _collect_mandatory_remediation_and_uncertainties() -> tuple[list[str], list[str], list[str]]:
+            """全报告通用强制整改项、竣工验收前置否决项与资料不确定性聚合器。"""
+            eng_recs: list[str] = []
+            vetoes: list[str] = []
+            uncerts: list[str] = []
+
+            def _add_unique(lst: list[str], msg: str) -> None:
+                m = (msg or "").strip().rstrip("。；;")
+                if m and m not in lst:
+                    lst.append(m)
+
+            # 1. 辅助用室缺口（如淋浴器数量不足）
+            for r in checklists.get("aux_room", []):
+                if any(k in r[4] for k in ("不符合", "待增设", "补齐")):
+                    msg = f"按卫生特征分级定额增设补齐辅助用室缺失项：{r[3]}"
+                    _add_unique(eng_recs, msg)
+                    _add_unique(vetoes, msg)
+
+            # 2. 气体检测报警超限或点位缺配
+            alarm_bad_rows = [
+                r for r in gas_det_rows
+                if len(r) > 7 and any(k in r[7] for k in ("不符合", "超限", "高于", "超标", "待补配", "待增设"))
+            ]
+            if alarm_bad_rows:
+                meds = "、".join(dict.fromkeys(r[2] for r in alarm_bad_rows))
+                msg = f"在所有涉毒涉燃释放源补齐/校准固定式有毒可燃气体检测报警仪（涉及 {meds}），报警值严格调校至 ≤MAC/PC-STEL 或 GBZ/T 223—2009 限值（如 HF ≤2 mg/m³、HCl ≤7.5 mg/m³）并实现 24h 远传与事故风机自动联锁"
+                _add_unique(eng_recs, msg)
+                _add_unique(vetoes, msg)
+
+            # 3. 应急救援检查不符合项（如专科医疗救援协议缺失）
+            for r in checklists.get("emergency", []):
+                if "不符合" in r[4]:
+                    msg = f"整改应急救援配置与联动缺陷：{r[3]}"
+                    _add_unique(eng_recs, msg)
+                    _add_unique(vetoes, msg)
+
+            # 4. 通风定量校核：12次/h 事故排风量不足、大空间未划定涉毒隔间边界/净体积
+            for r in t_vent.rows:
+                row_txt = " ".join(r)
+                verdict_txt = r[6] if len(r) > 6 else ""
+                if any(k in verdict_txt for k in ("偏低待补强", "不足")) or re.search(r"差[值额]?\s*-\s*\d+", row_txt):
+                    msg = f"复核 {r[1]} 防火隔间净体积并增配防爆事故排风机，确保涉毒事故排风换气次数达到 ≥12 次/h 强制底线（{r[5]}）"
+                    _add_unique(eng_recs, msg)
+                    _add_unique(vetoes, msg)
+                elif any(k in row_txt for k in ("未划定", "未明确净体积", "大空间")) and "不套用" not in row_txt:
+                    msg = f"针对 {r[1]} 须结合工艺布局划定涉毒封闭隔间边界，在防护设施设计专篇中明确各隔间净体积、事故排风量及风机最低选型风量（≥12 次/h）"
+                    _add_unique(eng_recs, msg)
+                    _add_unique(vetoes, msg)
+
+            # 5. 防护设施异常过滤风速参数（如袋式除尘器参数误标注 ≥5 m/s）
+            for r in t_prot.rows:
+                name_blob = f"{r[1]} {r[2]}"
+                param_blob = r[4] if len(r) > 4 else ""
+                if any(k in name_blob for k in ("袋式", "布袋")) and "除尘" in name_blob:
+                    m_vel = re.search(r"(\d+(?:\.\d+)?)\s*m\s*/\s*s", param_blob, re.IGNORECASE)
+                    if m_vel and float(m_vel.group(1)) >= 5.0:
+                        msg = f"核实 {r[2]} 原件标注的异常速度参数（{m_vel.group(0)} 疑为风管风速误填），设计专篇须按滤袋实际过滤面积重新核算过滤风速并严格控制在 0.6~1.5 m/min（0.01~0.025 m/s）合理区间"
+                        _add_unique(eng_recs, msg)
+                        _add_unique(vetoes, msg)
+
+            # 6. 粉尘工序缺失除尘预处理直入活性炭吸附
+            prot_noncomps_txt = " ".join(r[3] for r in checklists.get("protection", []) if "不符合" in r[4])
+            if has_missing_dust_collector or any("不符合" in r[4] for r in checklists.get("protection", [])):
+                for r in checklists.get("protection", []):
+                    if "不符合" in r[4]:
+                        _add_unique(eng_recs, f"补齐职业病防护设施缺陷：{r[3]}")
+                        _add_unique(vetoes, f"落实防护设施补配整改：{r[3]}")
+                if has_missing_dust_collector and "未单独配置" not in prot_noncomps_txt and "除尘" not in prot_noncomps_txt:
+                    msg = "严禁投料混料粉尘未经除尘预处理直接接入活性炭吸附层，须在产尘工位前置增设脉冲滤筒/袋式局部排风除尘装置（罩口控制风速 ≥0.5~1.0 m/s、除尘效率 ≥99%），经除尘后方可接入有机废气净化系统"
+                    _add_unique(eng_recs, msg)
+                    _add_unique(vetoes, msg)
+
+            # 7. 类比噪声/化学超标 -> 量化工程控制目标（工程控制优先于个体防护）
+            if any("噪声" in s for s in phys_exceed_details):
+                ex_noise = "；".join(phys_exceed_details[:4])
+                msg = f"针对类比高噪超标点位（{ex_noise}），坚持“工程控制优先于个体防护”原则：设计专篇须明确吸隔声罩（设计隔声量 ≥15~20 dB(A)）与减振底座（减振效率 ≥80%）等量化降噪参数，确保工程治理后岗位 LEX,8h ≤ 85 dB(A)，个体护听器仅作补充"
+                _add_unique(eng_recs, msg)
+                _add_unique(vetoes, msg)
+            if chem_exceed_details:
+                msg = f"针对类比化学物/粉尘超标岗位（{'；'.join(chem_exceed_details[:4])}），强化密闭负压捕集与事故排风联锁确保投产达标"
+                _add_unique(eng_recs, msg)
+                _add_unique(vetoes, msg)
+
+            # 8. 护听器过度保护调整建议
+            if any("SNR 20~25" in " ".join(r) or "过度保护" in " ".join(r) for r in t_ppe_quant.rows):
+                _add_unique(eng_recs, "护听器选型由过高衰减型号调整为推荐 SNR 20~25 dB 型号（确保耳内有效声级维持在 70~80 dB(A)，防止过度保护漏听设备报警声）")
+
+            # 9. 盐酸 99% 等物料参数异常复核
+            for m_item in graph.materials:
+                if "极限浓度约37%" in (m_item.composition_pct or "") or "饱和浓度≤37%" in (m_item.composition_pct or ""):
+                    _add_unique(eng_recs, f"核实并修正原辅材料 `{m_item.name}` 实际浓度（常压商品盐酸极限浓度约37%），防护设施设计专篇须据此同步校核源强与通风换气量")
+                    break
+
+            # 10. 管理制度与职业健康管理缺项
+            for r in checklists.get("management", []):
+                if "不符合" in r[4] or "补齐" in r[4]:
+                    _add_unique(eng_recs, f"投产前完成职业卫生管理整改与制度完善：{r[3]}")
+                    if "制度" in f"{r[1]} {r[3]}":
+                        _add_unique(vetoes, f"投产前补齐至 13 项法定职业卫生管理制度并发布实施（{r[3]}）")
+                    else:
+                        _add_unique(vetoes, f"投产前落实职业卫生管理整改闭环（{r[3]}）")
+
+            # 11. 类比工作日写实缺失之不确定性边界
+            if not has_real_analog_workday:
+                _add_unique(
+                    uncerts,
+                    "类比基础资料不确定性声明（GBZ/T 196—2025）：因类比原件未单列逐岗工作日写实原始调查记录，本评价各岗位接触时长系依据设计班制与同类规程保守估算；建设项目竣工试运行开展职业病危害控制效果评价时，必须补充现场实测工作日写实与全班个体采样检测对预测结果进行复核校验",
+                )
+
+            return eng_recs, veto_list_uniq(vetoes), uncerts
+
+        def veto_list_uniq(items: list[str]) -> list[str]:
+            return list(dict.fromkeys(items))
+
+        mand_eng_recs, veto_items_12, uncertainty_notes_12 = _collect_mandatory_remediation_and_uncertainties()
+
         # 第 11 章补充建议判定卡（严格过滤非工程证照/OCR类缺口；若存在受限空间载体同步锁入 GB 30871—2022 八项硬措施）
         eng_gap_titles = _filter_engineering_gaps(graph.information_gaps)
         adv_112_stds = [
@@ -4201,21 +4744,35 @@ class OHSPreEvalPlugin:
             ),
         ]
         adv_112_recs = list(eng_gap_titles)
+        for m_rec in mand_eng_recs:
+            if m_rec not in adv_112_recs:
+                adv_112_recs.append(m_rec)
         if confined_carriers:
+            cs_full_txt = "、".join(confined_carriers)
+            cs_act_txt = format_confined_action_phrase(confined_carriers)
             adv_112_recs.append(
-                "对反应釜、储罐、塔池等受限空间严格落实 GB 30871—2022 八项硬措施（盲板隔绝、断电 LOTO、先通风再检测后作业、19.5%~23.5% VOL 氧含量标准、连续监测、双人监护、正压 SCBA 与救生三脚架）"
+                f"对{cs_full_txt}等受限空间{cs_act_txt}严格落实 GB 30871—2022 八项硬措施（盲板隔绝、断电 LOTO、先通风再检测后作业、19.5%~23.5% VOL 氧含量标准、连续监测、双人监护、正压 SCBA 与救生三脚架）"
             )
         add_card(
             f"{c_adv}.2",
             "职业病防护设施设计专篇阶段的工程防护与建筑卫生学深化建议",
-            VerdictConclusion.COMPLIANT,
+            VerdictConclusion.BASICALLY_COMPLIANT if veto_items_12 else VerdictConclusion.COMPLIANT,
             [
                 *(
                     [f"针对现阶段识别出的待深化工程防护与通风建筑参数（{'；'.join(eng_gap_titles)}），建设单位在委托设计单位编制《职业病防护设施设计专篇》时须逐项完成定量水力与风量计算。"]
                     if eng_gap_titles
                     else ["设计单位应在《职业病防护设施设计专篇》及施工图阶段进一步落实各局部排风罩型式优选、罩口控制风速核算与风量水力平衡调试。"]
                 ),
-                "投料口、取样口及加工包装工位集气罩口平均控制风速应保持在 0.5~1.0 m/s（柜式排风罩≥0.5 m/s）；有毒或可燃气体报警器安装高度应根据被测气体相对空气密度（重于空气距地坪 0.3~0.6 m，轻于空气高出释放源 0.5~2.0 m）精确布设并与事故风机联锁调试。",
+                *(
+                    [f"本次评价梳理出的关键工程隐患及定量整改硬要求如下：{'；'.join(f'（{i+1}）{r}' for i, r in enumerate(mand_eng_recs))}。"]
+                    if mand_eng_recs
+                    else []
+                ),
+                (
+                    "投料口、取样口及加工包装工位集气罩口平均控制风速应保持在 0.5~1.0 m/s（柜式排风罩≥0.5 m/s）；有毒或可燃气体报警器安装高度应根据被测气体相对空气密度（重于空气距地坪 0.3~0.6 m，轻于空气高出释放源 0.5~2.0 m）精确布设并与事故风机联锁调试。"
+                    if has_real_gas_detectors
+                    else "投料口、取样口及加工包装工位集气罩口平均控制风速应保持在 0.5~1.0 m/s（柜式排风罩≥0.5 m/s），保持局部排风罩罩口微负压稳定捕集。"
+                ),
                 *([confined_eight_measures] if confined_eight_measures else []),
             ],
             {},
@@ -4235,28 +4792,35 @@ class OHSPreEvalPlugin:
             ["GB 39800.1—2020《个体防护装备配备规范 第1部分：总则》", "GBZ 158—2003《工作场所职业病危害警示标识》"],
         )
 
-        # 第 12 章综合结论判定卡（引导生成标准分条法定判词）
-        aux_deficit_notes = [
-            f"{r[3]}（{r[4]}）"
-            for r in checklists.get("aux_room", [])
-            if any(k in r[4] for k in ("不符合", "待增设", "补齐"))
-        ]
-        aux_concl_tail = (
-            f"；其中辅助用室存在待落实前置缺陷：{'；'.join(aux_deficit_notes[:2])}，须在防护设施设计专篇与施工阶段同步增设补齐，经竣工验收合格后方可投产"
-            if aux_deficit_notes
+        # 第 12 章（或新建第 11 章）综合结论判定卡（强制锁死竣工验收前置否决项与类比不确定性声明）
+        veto_concl_tail = (
+            "；同时存在以下竣工验收前置否决项（须在职业病防护设施设计专篇与施工阶段逐项整改落实，未验收达标不得投入生产使用）："
+            + "；".join(f"[{i+1}] {v}" for i, v in enumerate(veto_items_12))
+            if veto_items_12
+            else ""
+        )
+        uncert_concl_tail = (
+            f" {'；'.join(uncertainty_notes_12)}。"
+            if uncertainty_notes_12
             else ""
         )
         add_card(
             f"{c_con}.1",
             "建设项目职业病危害预评价六项分条法定结论与可行性综合判定",
-            VerdictConclusion.EXPECTED_COMPLIANT,
+            VerdictConclusion.BASICALLY_COMPLIANT if veto_items_12 else VerdictConclusion.EXPECTED_COMPLIANT,
             [
                 f"（1）职业病危害风险分类结论：“{graph.enterprise.company_name.format_display()}{graph.project_title.format_display()}”属于“{graph.enterprise.industry_code.format_display('')} {graph.enterprise.industry_name.format_display('制造业')}”，判定为职业病危害“{graph.enterprise.risk_level.format_display('严重')}”的建设项目。",
                 "（2）选址与总体布局评价结论：项目选址符合工业园区总体规划，功能分区明确，总平面及竖向布置符合 GBZ 1—2010 与 GB 50187—2012 要求。",
                 f"（3）生产工艺与设备布局评价结论：项目配置主要设备 {len(graph.equipment)} 项，{tech_profile['conclusion_process_desc']}，生产工艺与设备布局符合 GBZ 1—2010 与 GB 5083—2023 要求。",
-                f"（4）主要职业病危害因素及接触水平预测结论：项目存在职业病危害因素共 {len(hazards)} 项（重点评价因素 {len(focus_hazards)} 项，关键控制点 {len(ccps)} 项）；在各项工程防护正常运行条件下，预计正常生产各岗位浓（强）度可符合 GBZ 2.1—2019 与 GBZ 2.2—2007 接触限值要求。",
-                f"（5）防护设施、应急救援、PPE、建筑卫生学、辅助用室及管理经费评价结论：主体车间卫生特征分级判定为 {hygiene_grade}；拟采取的防尘防毒防噪防暑设施、应急救援配置、个体防护选型、健康监护计划及防治经费概算总体符合国家职业卫生法规标准{aux_concl_tail}（局部排风风量风速等施工图参数须在职业病防护设施设计专篇阶段进一步核定落实）。",
-                "（6）综合可行性结论：本建设项目在认真落实可行性研究报告拟采取的各项职业病防护措施以及本预评价报告提出的补充设计和管理建议、严格执行职业病防护设施“三同时”制度的前提下，在职业病防治方面是可行的。",
+                f"（4）主要职业病危害因素及接触水平预测结论：项目存在职业病危害因素共 {len(hazards)} 项（重点评价因素 {len(focus_hazards)} 项，关键控制点 {len(ccps)} 项）；在各项工程防护正常运行条件下，预计正常生产各岗位浓（强）度可符合 GBZ 2.1—2019 与 GBZ 2.2—2007 接触限值要求"
+                + (
+                    f"（注：现行 GBZ 2.1—2019 暂未制定接触限值的 {'、'.join(chem_no_oel[:6])} 等物质，已参照 GBZ/T 298—2017 完成半定量职业健康风险评估与密闭通风受控判定）。"
+                    if chem_no_oel
+                    else "。"
+                )
+                + uncert_concl_tail,
+                f"（5）防护设施、应急救援、PPE、建筑卫生学、辅助用室及管理经费评价结论：主体车间卫生特征分级判定为 {hygiene_grade}；拟采取的防尘防毒防噪防暑设施、应急救援配置、个体防护选型、健康监护计划及防治经费概算总体符合国家职业卫生法规标准{veto_concl_tail}（局部排风风量风速等施工图参数须在职业病防护设施设计专篇阶段进一步核定落实）。",
+                "（6）综合可行性结论：本建设项目在认真落实可行性研究报告拟采取的各项职业病防护措施、严格执行职业病防护设施“三同时”制度，并按期完成上述全部整改建议及竣工验收前置否决项（未整改达标不得投入生产使用）的前提下，在职业病防治方面是可行的。",
             ],
             {
                 "职业病危害风险分类": graph.enterprise.risk_level.format_display("严重"),

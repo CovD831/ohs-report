@@ -221,37 +221,136 @@ _CHEM_FAMILY_OEL_ALIASES: tuple[tuple[tuple[str, ...], str, str | None], ...] = 
     (("三氧化二锑",), "锑及其化合物", None),
     (("碳酸钙粉尘", "碳酸钙"), "大理石粉尘", None),
     (("三氧化铬",), "三氧化铬、铬酸盐、重铬酸盐", "1333-82-0"),
-    (("苯酚",), "酚", "108-95-2"),
+    (("二苯甲烷-4,4-二异氰酸酯", "二苯基甲烷-4,4"), "二苯基甲烷二异氰酸酯", "101-68-8"),
     (("白炭黑", "非晶态", "沉淀二氧化硅"), "沉淀SiO2", "112926-00-8"),
+    (("丁酮", "2-丁酮", "MEK"), "甲乙酮", "78-93-3"),
+    (("盐酸", "氯化氢"), "氯化氢及盐酸", "7647-01-0"),
+    (("氢氟酸", "无水氟化氢"), "氟化氢", "7664-39-3"),
+    (("顺酐", "顺丁烯二酸酐"), "马来酸酐", "108-31-6"),
+    (("苯酐",), "邻苯二甲酸酐", "85-44-9"),
 )
+
+_EXACT_ABBREV_OEL_ALIASES: dict[str, tuple[str, str | None]] = {
+    "mdi": ("二苯基甲烷二异氰酸酯", "101-68-8"),
+    "4,4-mdi": ("二苯基甲烷二异氰酸酯", "101-68-8"),
+    "4,4'-mdi": ("二苯基甲烷二异氰酸酯", "101-68-8"),
+    "二苯甲烷-4,4-二异氰酸酯": ("二苯基甲烷二异氰酸酯", "101-68-8"),
+    "苯酚": ("酚", "108-95-2"),
+    "tdi": ("甲苯二异氰酸酯", "584-84-9"),
+    "hdi": ("六亚甲基二异氰酸酯", "822-06-0"),
+    "mek": ("甲乙酮", "78-93-3"),
+    "丁酮": ("甲乙酮", "78-93-3"),
+    "ea": ("乙酸乙酯", "141-78-6"),
+    "ba": ("乙酸丁酯", "123-86-4"),
+    "mma": ("甲基丙烯酸甲酯", "80-62-6"),
+    "nmp": ("N-甲基吡咯烷酮", "872-50-4"),
+    "dmf": ("二甲基甲酰胺", "68-12-2"),
+    "dmac": ("二甲基乙酰胺", "127-19-5"),
+    "thf": ("四氢呋喃", "109-99-9"),
+    "vcm": ("氯乙烯", "75-01-4"),
+    "hf": ("氟化氢", "7664-39-3"),
+    "hcl": ("氯化氢及盐酸", "7647-01-0"),
+    "h2s": ("硫化氢", "7783-06-4"),
+    "nh3": ("氨", "7664-41-7"),
+    "co": ("一氧化碳", "630-08-0"),
+    "nox": ("氮氧化物", "10102-44-0"),
+    "丁二烯": ("1,3-丁二烯", "106-99-0"),
+}
+
+_HAZARD_DESC_PAREN_RE = re.compile(
+    r"[（(](?:沸点[^）)]*|固态[^）)]*|微量[^）)]*|高毒|高危|重点关注|总尘|呼尘|富氮低氧[^）)]*|氮气置换[^）)]*|按[^）)]*计)[）)]$"
+)
+
+_NON_CHEMICAL_SCENARIO_FRAGMENTS: tuple[str, ...] = (
+    "综合职业病危害信息",
+    "急性灼伤",
+    "缺氧",
+    "肌肉骨骼",
+    "电动工具噪声",
+    "机械噪声",
+    "吹扫高强度噪声",
+    "局部钻孔微尘",
+    "有机溶剂局部微量挥发气",
+    "联动试车投料介质微量挥发物",
+    "热解烟气",
+)
+
+_PHYSICAL_FACTOR_DEFAULT_OELS: dict[str, str] = {
+    "噪声": "LEX,8h=85dB(A)(GBZ 2.2—2007)",
+    "高温": "WBGT指数限值依据接触时间率与体力劳动强度按25~33℃分级控制(GBZ 2.2—2007)",
+    "工频电场": "电场强度=5kV/m[频率50Hz, 8h工作场所](GBZ 2.2—2007)",
+    "手传振动": "4h等能量频率计权振动加速度=5m/s²(GBZ 2.2—2007)",
+    "电焊弧光": "8h辐照度=0.24μW/cm²；8h照射量=3.5mJ/cm²(GBZ 2.2—2007)",
+    "紫外辐射": "8h辐照度=0.24μW/cm²；8h照射量=3.5mJ/cm²(GBZ 2.2—2007)",
+}
+
+
+def _strip_hazard_descriptor_suffix(name: str) -> str:
+    s = (name or "").strip()
+    while True:
+        ns = _HAZARD_DESC_PAREN_RE.sub("", s).strip()
+        if ns == s:
+            break
+        s = ns
+    return s
 
 
 def collect_project_hazard_entries(
     graph: CanonicalProjectGraph | None,
     bundle: ReportEvaluationBundle | None,
 ) -> list[tuple[str, str | None]]:
-    """从项目数字底座与评价表格汇总危害因素及其 CAS 号（去重保序）。"""
+    """从项目数字底座与评价表格汇总危害因素及其 CAS 号（去重保序，自动按顿号/分号拆分多因子串）。"""
     cas_by_name: dict[str, str] = {}
     ordered: list[str] = []
     seen: set[str] = set()
 
     def _record_cas(raw_name: str | None, raw_cas: str | None) -> None:
-        nm = (raw_name or "").strip()
+        nm = _strip_hazard_descriptor_suffix(raw_name or "")
         cs = (raw_cas or "").strip()
         if nm and cs and cs not in ("—", "-", "/") and nm not in cas_by_name:
             cas_by_name[nm] = cs
 
     def _add(raw: str | None) -> None:
-        name = (raw or "").strip()
+        raw_txt = (raw or "").strip()
+        if not raw_txt:
+            return
+        # 若整格文本包含“受检相似危害因素：MDI、乙酸乙酯、...”等引导前缀，先抽取前缀后的实际因素列表
+        for m_pref in re.finditer(
+            r"(?:受检(?:相似)?危害因素|涉及(?:主要)?危害因素)[：:]\s*([^\n；;。]+)",
+            raw_txt,
+        ):
+            _add(m_pref.group(1))
+            raw_txt = raw_txt.replace(m_pref.group(0), "")
+        # 始终按顿号/分号/换行拆分多因子串（不拆 ASCII 英文逗号，保护 1,3-丁二烯、N,N-二甲基甲酰胺）
+        parts = re.split(r"[、；;\n]+", raw_txt)
+        if len(parts) > 1:
+            for part in parts:
+                _add(part)
+            return
+
+        name = _strip_hazard_descriptor_suffix(raw_txt)
         if not name or name in ("—", "-", "/", "无", "无明确危害因素"):
             return
         if re.fullmatch(r"[\d.\s%]+", name):
             return
         if len(name) > 32 or any(
             skip in name
-            for skip in ("详见", "详细见", "不直接接触", "正常情况", "异常情况", "汇总", "视屏作业", "环境巡检")
+            for skip in (
+                "详见",
+                "详细见",
+                "不直接接触",
+                "正常情况",
+                "异常情况",
+                "汇总",
+                "视屏作业",
+                "环境巡检",
+                "定期检测",
+                "根据检测结果",
+                *_NON_CHEMICAL_SCENARIO_FRAGMENTS,
+            )
         ):
             return
+        # 若为纯英文常用简写且已有规范名映射到同一物质，仍保留简写或其规范名用于限值查重
         if name not in seen:
             seen.add(name)
             ordered.append(name)
@@ -270,32 +369,44 @@ def collect_project_hazard_entries(
             for step in line.steps:
                 for h in step.explicit_hazards_from_source:
                     _add(h)
+        ab = getattr(graph, "analogous_benchmark", None)
+        if ab is not None:
+            for ab_field in (
+                getattr(ab, "testing_report_code", None),
+                getattr(ab, "analogous_hazards_text", None),
+            ):
+                if ab_field and "危害因素" in ab_field:
+                    _add(ab_field)
 
     if bundle is not None:
         for tb in bundle.tables:
+            if tb.table_id in ("T_CONSTRUCTION_HAZARDS", "T_WARNING_SIGNS"):
+                continue
             header_row = tb.headers[-1] if tb.headers else []
-            target_col: int | None = None
+            target_cols: list[int] = []
             cas_col: int | None = None
             for idx, col_title in enumerate(header_row):
                 ct = str(col_title)
-                if target_col is None and any(
-                    k in ct for k in ("危害因素", "有害因素", "物质名称", "因素名称")
+                if any(
+                    k in ct
+                    for k in ("危害因素", "有害因素", "物质名称", "因素名称", "探测介质", "监测项目", "物理因素")
                 ):
-                    target_col = idx
+                    target_cols.append(idx)
                 if cas_col is None and "CAS" in ct.upper():
                     cas_col = idx
-            if target_col is None:
+            if tb.table_id == "T_ANALOG_MON_COMPLIANCE":
+                for row in tb.rows:
+                    for cell in row:
+                        if "危害因素" in str(cell):
+                            _add(str(cell))
+            if not target_cols:
                 continue
-            num = (tb.table_number or "").strip()
             for row in tb.rows:
-                if target_col >= len(row):
-                    continue
-                cell_val = str(row[target_col]).strip()
-                if num.startswith("表5.1-1") or "主要职业病危害因素" in str(header_row[target_col]):
-                    for part in re.split(r"[、；;\n]+", cell_val):
-                        _add(part)
-                else:
-                    if cas_col is not None and cas_col < len(row):
+                for tc in target_cols:
+                    if tc >= len(row):
+                        continue
+                    cell_val = str(row[tc]).strip()
+                    if cas_col is not None and cas_col < len(row) and "、" not in cell_val:
                         _record_cas(cell_val, str(row[cas_col]))
                     _add(cell_val)
 
@@ -315,15 +426,26 @@ def _lookup_oel_with_cas_and_family(
     hname: str,
     cas: str | None = None,
 ) -> tuple[list, str | None]:
-    """按名称+CAS 查限值，若未直接命中则按 GBZ 2.1 同族化合物/规范别名兜底检索。"""
-    recs = kb.lookup_oel(hname, cas=cas)
+    """按名称+CAS 查限值，若未直接命中则按工程简写/GBZ 2.1 同族化合物兜底检索。"""
+    clean_name = _strip_hazard_descriptor_suffix(hname)
+    recs = kb.lookup_oel(clean_name, cas=cas)
     if recs:
         return recs, None
+    low = clean_name.lower()
+    if low in _EXACT_ABBREV_OEL_ALIASES:
+        target_nm, target_cas = _EXACT_ABBREV_OEL_ALIASES[low]
+        recs = kb.lookup_oel(target_nm, cas=target_cas)
+        if recs:
+            return recs, f"即 {target_nm}"
     for tokens, alias_name, alias_cas in _CHEM_FAMILY_OEL_ALIASES:
-        if any(tok in hname for tok in tokens):
+        if any(tok.lower() in low for tok in tokens):
             recs = kb.lookup_oel(alias_name, cas=alias_cas)
             if recs:
                 return recs, f"按 {alias_name} 核定"
+    if "其他粉尘" in clean_name and clean_name != "其他粉尘":
+        recs = kb.lookup_oel("其他粉尘", cas=None)
+        if recs:
+            return recs, "按 其他粉尘 核定"
     return [], None
 
 
@@ -357,10 +479,12 @@ def build_audit_reference_sheet(
                 f"{r.oel_type}={r.value_raw}{r.unit}"
                 + (f"[{r.conditions}]" if r.conditions else "")
                 + f"({r.source_standard})"
-                for r in recs[:4]
+                for r in recs[:8]
             ]
             note_prefix = f"[{alias_note}] " if alias_note else ""
             oel_lines.append(f"- {hname}: {note_prefix}" + "；".join(summary_parts))
+        elif hname in _PHYSICAL_FACTOR_DEFAULT_OELS:
+            oel_lines.append(f"- {hname}: {_PHYSICAL_FACTOR_DEFAULT_OELS[hname]}")
         else:
             no_oel_factors.add(hname)
             if "N-甲基吡咯烷酮" in hname or "氮甲基吡咯烷酮" in hname:
@@ -379,7 +503,7 @@ def build_audit_reference_sheet(
         "=== 本地权威真值基准卡（审查裁判红线，绝对优先于你的记忆） ===",
         "1. 【已核验现行有效标准白名单】（以下标准——含全部 2025 年新版——均已由本地权威标准库核验为现行有效；严禁将其标注为「待核实」「未发布」「现行仍为2007/2014版」或「无效标准」）：",
         *[f"  - {item}" for item in active_stds],
-        "2. 【防标准幻觉铁律】：① `GBZ 158—2003`《工作场所职业病危害警示标识》目前仍然现行有效，国家尚未正式颁布 `GBZ 158—2024`；② `GBZ 2.2—2007` 第10.2.2条确有法定条文“本地区室外通风设计温度 ≥30℃ 时，WBGT 指数限值相应增加 1℃”，严禁宣称无该条款。",
+        "2. 【防标准幻觉铁律】：① `GBZ 158—2003`《工作场所职业病危害警示标识》目前仍然现行有效，国家尚未正式颁布 `GBZ 158—2024`；② `GBZ 2.2—2007` 第10.2.2条确有法定条文“本地区室外通风设计温度 ≥30℃ 时，WBGT 指数限值相应增加 1℃”，严禁宣称无该条款；③ `GBZ/T 298—2017` 附录 F 半定量风险评估接触比值/接触指数法中，法定综合风险指数计算公式确为 R = √(HR × ER) = (HR × ER)^(1/2)（计算结果四舍五入取整 1～5 级对照表 F.6），严禁将其误判为“仅能按 R = HR × ER 直接相乘”；④ `GBZ/T 205—2007` 全称为《密闭空间作业职业危害防护规范》，`GBZ/T 206—2007` 全称为《密闭空间直读式仪器气体检测规范》。",
         scope_rule,
         "4. 【本项目已识别职业病危害因素 GBZ 2.1—2019 / GBZ 2.2—2007 限值真值表】：",
         *(oel_lines if oel_lines else ["- （未提供前置图谱/表格清单，如核查限值请严格以原文依据及确凿国标条文为准）"]),
@@ -481,6 +605,16 @@ def verify_audit_findings(
             )
         ):
             warnings.append("疑似标准条款误报：GBZ 2.2—2007 第10.2.2条确规定室外通风设计温度≥30℃时WBGT限值增加1℃")
+
+        # 5. GBZ/T 298—2017 附录 F R = √(HR×ER) 半定量开方公式误判检测
+        if (
+            any(k in combined_text for k in ("298", "HR", "ER", "半定量", "风险指数"))
+            and any(k in combined_text for k in ("开方", "平方根", "√", "HR×ER", "HR*ER", "HR × ER"))
+            and any(k in combined_text for k in ("并非开方", "无开方", "直接相乘", "应为HR×ER", "应为 HR×ER", "公式错误", "计算错误", "错误", "不应开方", "算术"))
+        ):
+            warnings.append(
+                "疑似标准条款误报：GBZ/T 298—2017 附录 F 法定公式确为 R = √(HR×ER)（四舍五入取整 1~5 级），非直接 R = HR×ER"
+            )
 
         verified.append(
             item.model_copy(

@@ -6,9 +6,11 @@ import unittest
 from pathlib import Path
 
 from ehs_eval.authoring import (
+    ClaimGroundingGate,
     DraftedReportDocument,
     DraftedSection,
     ExternalAuditFinding,
+    ReportAuditGate,
     TableAuditGate,
     WholeBookConsistencyGate,
     apply_deterministic_humanizer,
@@ -47,8 +49,11 @@ from ehs_eval.plugins.ohs_pre_eval.analyzers import (
     match_record_oel,
 )
 from ehs_eval.plugins.ohs_pre_eval.engineering_calculators import (
+    _extract_design_airflow_m3h,
     build_ehs_investment_schedule_rows,
+    build_gas_detector_schedule_rows,
     build_public_utility_hazard_rows,
+    build_ventilation_quant_rows,
     format_gb30871_confined_space_measures,
     lookup_physicochemical,
 )
@@ -478,6 +483,153 @@ class TestUniversalRound3Fixes(unittest.TestCase):
                         self.assertNotIn(str(row[6]).strip(), ("", "—", "-", "/"))
                         if any(k in str(row[2]) for k in ("行政", "后勤", "门卫", "财务", "人资")):
                             self.assertNotIn("自动化监控与现场巡检操作", str(row[6]))
+
+            card_11 = next((c for c in bundle.verdict_cards if c.section_code == "1.1"), None)
+            self.assertIsNotNone(card_11)
+            card_11_txt = " ".join(card_11.engineering_facts) if card_11 else ""
+            if pid in ("xintai_fluoride", "dingpei_automation"):
+                self.assertNotIn("RTO", card_11_txt)
+            elif pid == "bostik_adhesive":
+                self.assertIn("不并入厂区既有 RTO/焚烧处理系统", card_11_txt)
+
+            # 全局零 "|"、无 "正常风量:/"、无企业股权混入通风表
+            for tb in bundle.tables:
+                for row in tb.rows:
+                    for cell in row:
+                        self.assertNotIn("|", str(cell), msg=f"{pid} {tb.table_id} 仍残余竖线: {cell}")
+
+            if pid == "dingpei_automation":
+                t_con = t_map["T_CONSTRUCTION_HAZARDS"]
+                con_blob = " ".join(" ".join(r) for r in t_con.rows)
+                self.assertNotIn("混凝土工", con_blob)
+                self.assertNotIn("场地平整与土建基础施工", con_blob)
+
+                t_pub = t_map["T_PUBLIC_UTILITY_HAZARDS"]
+                for r in t_pub.rows:
+                    r_txt = " ".join(r)
+                    if "空压机" in r_txt or "变压器" in r_txt or "高低压开关柜" in r_txt:
+                        self.assertNotEqual(r[1], "给排水系统", msg=f"公辅误归给排水: {r}")
+
+                t_oel_n = t_map["T_OEL_NOISE"]
+                self.assertIn("工频电场", t_oel_n.footnote or "")
+                self.assertIn("5 kV/m", t_oel_n.footnote or "")
+
+            if pid == "changxing_resin":
+                t_vent = t_map["T_VENTILATION_QUANT"]
+                vent_blob = " ".join(" ".join(r) for r in t_vent.rows)
+                self.assertNotIn("热力有限公司", vent_blob)
+                self.assertNotIn("正常风量:/", vent_blob)
+                comp_blob = " ".join(" ".join(r) for r in t_map["T_PROJECT_COMPOSITION"].rows)
+                self.assertNotIn("瞄准市场", comp_blob)
+
+            if pid == "bostik_adhesive":
+                det_blob = " ".join(" ".join(r) for r in t_map["T_GAS_DETECTORS"].rows)
+                self.assertIn("硫化氢", det_blob)
+                vent_blob = " ".join(" ".join(r) for r in t_map["T_VENTILATION_QUANT"].rows)
+                self.assertNotIn("1,019,", vent_blob)
+
+            if pid == "xintai_fluoride":
+                vent_blob = " ".join(" ".join(r) for r in t_map["T_VENTILATION_QUANT"].rows)
+                self.assertNotIn("681,90", vent_blob)
+
+    def test_zero_record_fabrication_and_utility_airflow_guards(self) -> None:
+        graph = _make_base_graph()
+        graph.utilities = [
+            PublicUtilityItem(
+                utility_id="U_WATER",
+                system_type="给排水系统",
+                description="市政给水；拟建项目辅助装置主要包括供电、供气、仓库和给排水等。",
+            ),
+            PublicUtilityItem(
+                utility_id="U_AIR",
+                system_type="空压制氮与供气系统",
+                description="仅配置螺杆空压机供应压缩空气，无制氮装置。",
+            ),
+            PublicUtilityItem(
+                utility_id="U_PWR",
+                system_type="供配电系统",
+                description="依托园区10kV电网及厂内配电室变压器供电。",
+            ),
+        ]
+        pub_rows = build_public_utility_hazard_rows(graph, [])
+        for r in pub_rows:
+            if "空压机" in r[2] or "变压器" in r[2]:
+                self.assertNotEqual(r[1], "给排水系统")
+
+        # 多台风机总风量与正常风量优先解析
+        nq1, eq1 = _extract_design_airflow_m3h("4个，每台风机：风量9300 m³/h；事故风量:35366.4 m³/h; 正常风量:17668.2 m³/h")
+        self.assertAlmostEqual(float(nq1 or 0), 17668.2, places=1)
+        self.assertAlmostEqual(float(eq1 or 0), 35366.4, places=1)
+        nq2, _ = _extract_design_airflow_m3h("防爆边墙风机，4个，每台风机：风量9300 m³/h")
+        self.assertAlmostEqual(float(nq2 or 0), 37200.0, places=0)
+
+        # 超大面积综合厂房不按整栋毛面积套算12次/h数值 + 过滤公司沿革余量误串
+        graph.buildings = [
+            BuildingFacility(building_id="B_BIG", name="一车间", footprint_area_m2=6000.0, floors=1, fire_hazard_class="丙类")
+        ]
+        graph.process_lines = [
+            ProcessLine(
+                line_id="PL_LEAK",
+                name="测试产线",
+                process_overview="某热力有限公司出资组建余量55t/h，排风设计风量30000m³/h余量充足",
+                steps=[ProcessStep(step_id="S1", seq_no=1, name="投料", description="密闭投料")],
+            )
+        ]
+        vent_rows = build_ventilation_quant_rows(graph, [EvaluatedHazardFactor(raw_name="甲醇", canonical_name="甲醇", category="化学有害因素")])
+        big_row = next(r for r in vent_rows if "一车间" in r[1])
+        self.assertIn("不按整栋毛面积套算", big_row[5])
+        self.assertIn("按涉毒局部封闭隔间净体积核算事故排风", big_row[6])
+        self.assertFalse(any("热力有限公司" in " ".join(r) for r in vent_rows))
+
+        # 污水站自动补齐 H2S 固定式报警
+        graph.buildings.append(BuildingFacility(building_id="B_WW", name="污水站", footprint_area_m2=120.0, floors=1))
+        det_rows = build_gas_detector_schedule_rows(graph, [], self.kb)
+        self.assertTrue(any("硫化氢" in r[2] and "污水站" in r[1] for r in det_rows))
+
+        # CG-06 & G-12 零实测数值脑补拦截（保留国标限值引用白名单）
+        bundle = ReportEvaluationBundle(
+            report_kind=ReportKind.OHS_PRE_EVAL,
+            guide_standard="GBZ/T 196—2025",
+            sections=[SectionDefinition(section_code="4.3", title="类比企业检测结果分析", level=2)],
+            tables=[
+                ReportTableData(
+                    table_id="T_ANALOG_MON_COMPLIANCE",
+                    section_code="4.3",
+                    table_number="表4.3-1",
+                    title="类比检测资料核查表",
+                    headers=[["序号", "项目", "说明"]],
+                    rows=[["1", "汇总", "仅定性达标汇总"]],
+                )
+            ],
+            verdict_cards=[],
+        )
+        bad_sec = DraftedSection(
+            section_code="4.3",
+            title="类比企业检测结果分析",
+            level=2,
+            authoring_mode="llm_guided",
+            paragraphs=["反应工序乙酸乙酯实测0.4～2.1 mg/m³，MDI时间加权平均浓度低于0.005 mg/m³。"],
+        )
+        bad_doc = DraftedReportDocument(
+            project_id=graph.project_id,
+            project_title="通用测试",
+            company_name="通用测试公司",
+            report_kind="ohs_pre_eval",
+            guide_standard="GBZ/T 196—2025",
+            sections=[bad_sec],
+        )
+        cg_findings = ClaimGroundingGate(bad_doc, graph).audit()
+        self.assertIn("CG-06_ZERO_RECORD_FABRICATION", {f.rule_id for f in cg_findings})
+
+        rag = ReportAuditGate(bundle, self.kb)
+        vios = rag.audit_section_prose("4.3", bad_sec.paragraphs[0])
+        self.assertIn("G-12_ZERO_RECORD_FABRICATION", {v.rule_id for v in vios})
+
+        safe_vios = rag.audit_section_prose(
+            "4.3",
+            "类比企业归档报告结论显示工作场所各检测指标均低于GBZ 2.1—2019限值 5 mg/m³，因未附逐点原始明细表，本项目采用风险评估法补充预测。",
+        )
+        self.assertNotIn("G-12_ZERO_RECORD_FABRICATION", {v.rule_id for v in safe_vios})
 
 
 if __name__ == "__main__":

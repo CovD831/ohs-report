@@ -29,6 +29,8 @@ from ehs_eval.domain.engineering import AssetChangeKind, ProjectNature
 from ehs_eval.flywheel import ExperienceFlywheelRepository, classify_canonical_topic, infer_industry_family
 from ehs_eval.knowledge import StandardsRepository
 from ehs_eval.llm import LLMClient
+from ehs_eval.plugins.ohs_pre_eval.engineering_calculators import format_confined_action_phrase
+from ehs_eval.plugins.ohs_pre_eval.graph_sanitizer import sanitize_project_graph
 from ehs_eval.plugins.protocol import (
     EngineeringVerdictCard,
     ReportEvaluationBundle,
@@ -347,6 +349,7 @@ class SegmentedReportAuthor:
             build_book_fact_state,
         )
 
+        graph, _san_notes = sanitize_project_graph(graph, self.kb)
         fact_state = build_book_fact_state(graph, bundle)
         gate = ReportAuditGate(bundle, self.kb, fact_state=fact_state)
         cards_by_sec = {c.section_code: c for c in bundle.verdict_cards}
@@ -383,8 +386,14 @@ class SegmentedReportAuthor:
                 continue
 
             if sec.authoring_mode == "deterministic_prose":
-                paras = self._render_deterministic_section(sec, graph, bundle, mounted)
+                card = cards_by_sec.get(sec.section_code)
+                paras, used_mode = self._render_deterministic_or_slot_section(
+                    sec, graph, bundle, mounted, card
+                )
                 errs = gate.audit_section_prose(sec.section_code, "\n".join(paras))
+                if errs:
+                    paras, _ = gate.auto_heal_prose(sec.section_code, paras, errs)
+                    errs = gate.audit_section_prose(sec.section_code, "\n".join(paras))
                 for e in errs:
                     unresolved_errors.append(f"[{e.section_code}] {e.rule_id}: {e.message}")
                 drafted_sections.append(
@@ -396,7 +405,7 @@ class SegmentedReportAuthor:
                         paragraphs=paras,
                         mounted_tables=mounted,
                         render_flowchart=sec.render_flowchart,
-                        model_used="deterministic_rule",
+                        model_used=used_mode,
                     )
                 )
                 continue
@@ -960,9 +969,15 @@ class SegmentedReportAuthor:
         # 第 5.1.3 节：建设施工期及异常检维修状态识别
         if code.endswith(".1.3") and "施工" in sec.title:
             t_ref = f"（各施工工种接触危害因素汇总见{mounted_tables[0].table_number}）" if mounted_tables else ""
+            cs_equips_513 = extract_valid_confined_space_carriers(graph)
+            cs_act_513 = (
+                f"{'、'.join(cs_equips_513[:6])}等{format_confined_action_phrase(cs_equips_513)}"
+                if cs_equips_513
+                else "设备密闭拆检与介质清理"
+            )
             return [
                 f"（1）建设施工与安装调试阶段：土建施工、设备吊装、管道焊接、防腐保温及联动试车过程中，施工人员主要接触水泥粉尘、矽尘、电焊烟尘、锰及其无机化合物、氮氧化物、一氧化碳、臭氧、涂装苯系物及酯类溶剂蒸气、紫外辐射（电焊弧光）、机械与电动工具噪声及夏季露天高温等职业病危害因素{t_ref}。",
-                "（2）异常工况与设备检维修状态：在装置计划停机大修、机泵阀门拆检、反应釜/储罐清釜进罐清理、过滤袋/滤芯更换以及废气洗涤塔填料维护等非正常作业期间，若吹扫置换不彻底或局部排风停运，检维修人员易短时间暴露于高浓度残留有机蒸气、酸碱腐蚀介质、电焊烟尘以及受限空间缺氧窒息风险，属于急性职业中毒重点防范环节。",
+                f"（2）异常工况与设备检维修状态：在装置计划停机大修、机泵阀门拆检、{cs_act_513}、过滤袋/滤芯更换以及环保净化单元填料维护等非正常作业期间，若吹扫置换不彻底或局部排风停运，检维修人员易短时间暴露于高浓度残留有机蒸气、酸碱腐蚀介质、电焊烟尘以及受限空间缺氧窒息风险，属于急性职业中毒重点防范环节。",
             ]
 
         # 第 5.3 节：职业接触限值（挂载三张标准限值表）
@@ -989,11 +1004,12 @@ class SegmentedReportAuthor:
 
         # 第 11.5 节：受限空间与检维修特殊作业专项防护措施（无受限空间载体时不强套 GB 30871 危化特殊作业程序）
         if code.endswith(".5") and "受限空间" in sec.title:
-            cs_equips = extract_valid_confined_space_carriers(graph)[:5]
+            cs_equips = extract_valid_confined_space_carriers(graph)
             if cs_equips:
+                cs_act_115 = format_confined_action_phrase(cs_equips)
                 return [
                     (
-                        f"本项目涉及{'、'.join(cs_equips)}等受限空间设备或设施，在清釜清罐、内件检修及防腐维护过程中易积聚残留有毒挥发气体、有害粉尘或发生惰性气体置换后缺氧窒息风险。"
+                        f"本项目涉及{'、'.join(cs_equips)}等受限空间设备或设施，在{cs_act_115}及防腐维护过程中易积聚残留有毒挥发气体、有害粉尘或发生惰性气体置换后缺氧窒息风险。"
                         "建设单位必须严格依据《危险化学品企业特殊作业安全规范》（GB 30871—2022）及《密闭空间作业职业危害防护规范》（GBZ/T 205—2007）建立并执行受限空间作业职业卫生专项管控程序："
                     ),
                     "（1）严格实行作业审批与能量介质物理隔离：进入受限空间作业前必须办理《受限空间安全作业票》，对所有相连通的工艺物料管线、惰性气体管线及热媒管线采取加装盲板或拆除一段管道的方式可靠隔绝，严禁仅以水封或关闭阀门代替盲板，动力电源实施上锁挂牌（LOTO）。",
@@ -1013,7 +1029,36 @@ class SegmentedReportAuthor:
                 "（2）落实建筑施工现场防尘防毒防噪防暑措施：打磨切割及拆包拌料优先采用湿式作业与移动式焊烟净化器；设备内防腐刷涂及密闭容器焊接必须配置轴流风机强制排风；合理错峰安排夏季高温时段室外吊装作业并足额供应防暑清凉饮料，督促施工人员规范佩戴焊接面罩、KN95 防尘口罩、有机蒸气半面罩及防噪耳塞，组织接害施工工种开展岗前职业健康检查。",
             ]
 
+        card = next((c for c in bundle.verdict_cards if c.section_code == code), None)
+        if card is not None:
+            return self._render_card_fallback_prose(sec, card, mounted_tables)
+
         return [f"本节围绕“{sec.title}”所涉各项技术与管理指标，均严格按照国家现行职业卫生法律法规与技术标准执行。"]
+
+    def _render_deterministic_or_slot_section(
+        self,
+        sec: SectionDefinition,
+        graph: CanonicalProjectGraph,
+        bundle: ReportEvaluationBundle,
+        mounted_tables: list[ReportTableData],
+        card: EngineeringVerdictCard | None,
+    ) -> tuple[list[str], str]:
+        """区分固定规程模板节(`deterministic_rule`)与工程结构化槽位直出节(`deterministic_slot`)。"""
+        code = sec.section_code
+        is_fixed_rule_code = (
+            code in ("1.2", "1.3.1", "1.3.2", "1.3.3", "1.5", "1.6.1", "1.6.2", "1.6.3", "1.7", "1.8")
+            or (code.endswith(".9") and "施工" in sec.title)
+            or (code.endswith(".3") and "接触限值" in sec.title)
+            or (
+                code.endswith((".1", ".4", ".5", ".6"))
+                and code.split(".")[0].isdigit()
+                and int(code.split(".")[0]) >= 10
+                and any(k in sec.title for k in ("三同时", "健康监护", "受限空间", "施工"))
+            )
+        )
+        if is_fixed_rule_code or card is None:
+            return self._render_deterministic_section(sec, graph, bundle, mounted_tables), "deterministic_rule"
+        return self._render_card_fallback_prose(sec, card, mounted_tables), "deterministic_slot"
 
     _mask_foreign_entities_in_flywheel_example = staticmethod(_mask_foreign_entities_in_flywheel_example)
 
@@ -1053,11 +1098,15 @@ class SegmentedReportAuthor:
         is_siting_or_layout = sec is None or any(
             k in sec_blob for k in ("基本情况", "项目概况", "选址", "总平面", "总体布局", "建筑卫生", "厂区布置")
         ) or (sec.section_code in ("1.1", "2.1", "3.1.1", "3.2", "3.3"))
-        is_eng_or_control = sec is None or any(
-            k in sec_blob
-            for k in (
-                "工程", "现有", "产品", "物料", "工艺", "设备", "危害", "防护", "通风",
-                "应急", "报警", "受限空间", "关键控制点", "以新带老", "类比",
+        is_eng_or_control = (
+            sec is None
+            or (graph.project_nature.requires_existing_plant and sec.section_code.startswith("2."))
+            or any(
+                k in sec_blob
+                for k in (
+                    "工程", "现有", "产品", "物料", "工艺", "设备", "危害", "防护", "通风",
+                    "应急", "报警", "受限空间", "关键控制点", "以新带老", "类比",
+                )
             )
         )
 
@@ -1118,8 +1167,28 @@ class SegmentedReportAuthor:
         if step_names:
             line_str += f"（真实工序节点：{'→'.join(step_names)}）"
 
-        eq_top15 = list(dict.fromkeys(e.name.strip() for e in graph.equipment if e.name and e.name.strip()))[:15]
-        eq_str = "、".join(eq_top15) if eq_top15 else "以本节工程判定卡设备台账为准"
+        existing_eq_names = list(
+            dict.fromkeys(
+                e.name.strip()
+                for e in graph.equipment
+                if e.name and e.name.strip() and e.change_kind != AssetChangeKind.NEWLY_BUILT
+            )
+        )
+        new_eq_names = list(
+            dict.fromkeys(
+                e.name.strip()
+                for e in graph.equipment
+                if e.name and e.name.strip() and e.change_kind == AssetChangeKind.NEWLY_BUILT
+            )
+        )
+        eq_top_all = list(dict.fromkeys(e.name.strip() for e in graph.equipment if e.name and e.name.strip()))[:18]
+        if existing_eq_names and new_eq_names:
+            eq_str = (
+                f"已有/利旧/改造设备（第2章现有概况仅限此列）：{'、'.join(existing_eq_names[:15])}；"
+                f"本次新增/拟购设备（严禁写入第2章既有工程现状）：{'、'.join(new_eq_names[:15])}"
+            )
+        else:
+            eq_str = "、".join(eq_top_all) if eq_top_all else "以本节工程判定卡设备台账为准"
 
         bldg_name_by_id = {b.building_id: b.name for b in graph.buildings if b.building_id}
         env_items: list[str] = []
@@ -1141,11 +1210,13 @@ class SegmentedReportAuthor:
                 env_items.append(f"{ut.system_type}：{desc_clean}")
         env_str = "；".join(dict.fromkeys(env_items)) if env_items else "以工程判定卡核实的排风与净化措施为准"
 
-        # 动态构建显式拓扑映射与三态范围标签（building_id, exhaust_stack_id, pressure_regime/feeding_mode, scope_role）
+        # 动态构建显式拓扑映射与三态范围标签（building_id, exhaust_stack_id, pressure_regime/feeding_mode, scope_role, floors）
         topo_lines: list[str] = []
-        for b in graph.buildings[:8]:
+        for b in graph.buildings[:10]:
             role_v = getattr(getattr(b, "scope_role", None), "value", "本次评价范围")
-            topo_lines.append(f"[{role_v}]{b.name}")
+            fl_raw = str(getattr(b, "floors", "") or "").strip()
+            fl_tag = f"（登记层数:{fl_raw}）" if fl_raw else ""
+            topo_lines.append(f"[{role_v}]{b.name}{fl_tag}")
         stack_bindings = [
             f"{pf.name}→排气筒{pf.exhaust_stack_id}"
             for pf in graph.protection_facilities
@@ -1194,8 +1265,9 @@ class SegmentedReportAuthor:
         # 受限空间载体边界
         cs_carriers = extract_valid_confined_space_carriers(graph)
         if cs_carriers:
+            cs_act_bound = format_confined_action_phrase(cs_carriers)
             cs_str = (
-                f"仅限 {'、'.join(cs_carriers[:8])}；严禁将恒温恒湿试验箱、手套箱、真空烘箱、鼓风/恒温干燥箱、马弗炉、配电柜编造为受限空间！"
+                f"仅限 {'、'.join(cs_carriers)}（对应标准作业仅限：{cs_act_bound}）；严禁将恒温恒湿试验箱、手套箱、真空烘箱、鼓风/恒温干燥箱、马弗炉、配电柜编造为受限空间！"
             )
         else:
             cs_str = (
@@ -1213,10 +1285,8 @@ class SegmentedReportAuthor:
         out_lines.append(f"  - 锁定作业班制：{shift_str}")
         if is_eng_or_control:
             out_lines.append(f"  - 真实产线与工序：{line_str}")
-            out_lines.append(f"  - 真实主要设备（前15项白名单）：{eq_str}{tank_lock}")
+            out_lines.append(f"  - 真实主要设备（按利旧/新建严格分区）：{eq_str}{tank_lock}")
             out_lines.append(f"  - 真实环保与通风治理路线：{env_str}")
-            if topo_lines:
-                out_lines.append(f"  - 范围角色绑定（区分评价范围/依托/背景）：{'；'.join(topo_lines)}")
             if stack_bindings:
                 out_lines.append(f"  - 废气→排气筒严格绑定（严禁跨套混连）：{'；'.join(dict.fromkeys(stack_bindings[:8]))}")
             if regime_bindings:
@@ -1233,6 +1303,9 @@ class SegmentedReportAuthor:
             out_lines.append(f"  - 锁定受限空间载体边界：{cs_str}")
         else:
             out_lines.append(f"  - 本节属规范评估/管理结论专节，围绕本节核心指标展开，勿大段复读无关设备清单与风机参数；{cs_str}")
+
+        if topo_lines and (is_eng_or_control or is_siting_or_layout):
+            out_lines.append(f"  - 范围角色及建筑层数绑定（严禁虚构超出登记层数的楼层工位）：{'；'.join(topo_lines)}")
 
         if fact_state is not None and getattr(fact_state, "non_compliant_topics", None):
             if sec is None or sec.section_code in ("11.1", "12.1") or any(k in sec.title for k in ("结论", "对策", "措施", "建议")):
@@ -1365,6 +1438,17 @@ class SegmentedReportAuthor:
                         rf"{entry_spec.fallback_lead}按\1核查，",
                         paras[0],
                     )
+
+            if card.required_recommendations:
+                existing_blob = "\n".join(paras)
+                new_recs = [
+                    r.strip()
+                    for r in card.required_recommendations
+                    if r and r.strip() and r.strip()[:16] not in existing_blob
+                ]
+                if new_recs:
+                    rec_line = "；".join(r.rstrip("。；") for r in new_recs[:4])
+                    paras.append(f"针对性补充与整改闭环要求：{rec_line}。")
 
             joined_so_far = "\n".join(paras)
             is_rec_sec = "建议" in sec.title

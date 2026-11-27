@@ -14,7 +14,7 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 
-from ehs_eval.domain import CanonicalProjectGraph
+from ehs_eval.domain import AssetChangeKind, CanonicalProjectGraph
 from ehs_eval.domain.engineering import MaterialItem, PhysicalState
 from ehs_eval.knowledge import StandardsRepository, extract_core_chem_name, normalize_cas, normalize_chem_name
 from ehs_eval.plugins.ohs_pre_eval.analyzers import (
@@ -367,6 +367,7 @@ def _classify_dispersion_feature(
     mat: MaterialItem | None,
     category: str = "",
     display_name: str = "",
+    suppress_gas_alarm_mandate: bool = False,
 ) -> str:
     mp = prof.mp_c if prof is not None else None
     bp = (mat.boiling_point_c if mat and mat.boiling_point_c is not None else None)
@@ -391,6 +392,8 @@ def _classify_dispersion_feature(
 
     # 2. 常温气体：bp_c < 20℃ 或显式气态或 20℃饱和蒸气压 >= 100 kPa
     if state == PhysicalState.GAS or (bp is not None and bp < 20.0) or (vp is not None and vp >= 100.0):
+        if suppress_gas_alarm_mandate:
+            return "常温气态单体（本工程仅于低温物理热熔挤出环节微量残单逸散，无游离气瓶/储罐大宗释放源，依 GBZ/T 223—2009 不强制设固定式报警联锁，采用局部负压集气与活性炭净化管控）"
         return "常温气体/极低沸点易逸散（极易扩散积聚，须全密闭负压及固定式报警联锁）"
 
     # 3. 严格按 GB 2890—2022 沸点 65℃ 红线区分低沸点有机液体（禁配普通A型）vs 高挥发但沸点>65℃液体（可用A型）
@@ -423,6 +426,7 @@ def build_physicochemical_table_rows(
 
     列序：`[序号, 物质名称, CAS号, 分子量, 沸点(℃), 闪点(℃), 20℃饱和蒸气压(kPa), 相对蒸气密度(空气=1), 挥发/扬尘逸散特征判定]`。
     """
+    low_temp_polymer = is_low_temp_solid_polymer_extrusion(graph)
     mat_by_norm: dict[str, MaterialItem] = {}
     sorted_mats = sorted(graph.materials, key=lambda m: _annual_usage_to_tons(m.annual_usage), reverse=True)
     for m in sorted_mats:
@@ -476,7 +480,13 @@ def build_physicochemical_table_rows(
         if rvd_val is None and mw_val is not None and bp_val is not None and bp_val <= 350.0:
             rvd_val = round(mw_val / 29.0, 2)
 
-        disp_feature = _classify_dispersion_feature(prof, mat, category, display_name=display_name)
+        disp_feature = _classify_dispersion_feature(
+            prof,
+            mat,
+            category,
+            display_name=display_name,
+            suppress_gas_alarm_mandate=low_temp_polymer,
+        )
         if mat and mat.volatility_note and mat.volatility_note.strip():
             raw_vnote = re.sub(r"\s+", " ", mat.volatility_note).strip()
             if not re.search(r"(?:技改前|增减\s*[+\-]?\d|t/a\s*→)", raw_vnote):
@@ -1119,6 +1129,24 @@ def build_gas_detector_schedule_rows(
                 if normalize_chem_name(prof.canonical_name) not in covered_media:
                     candidate_hazards.append((prof.canonical_name, None, prof, m.storage_location or ("生产车间/储罐区" if plant_has_tanks else "生产车间/化学品暂存区")))
 
+    # 若企业显式建有厂内污水站/厌氧池/废水调节池且表5.1-2已识别硫化氢，补齐污水站/调节池固定式 H2S 探测器
+    if any(
+        k in bldg_eq_blob
+        for k in ("污水站", "污水处理站", "废水处理站", "厌氧池", "废水调节池")
+    ) and normalize_chem_name("硫化氢") not in covered_media and not any(
+        normalize_chem_name(item[0]) == normalize_chem_name("硫化氢")
+        for item in candidate_hazards
+    ):
+        h2s_norm = normalize_chem_name("硫化氢")
+        candidate_hazards.append(
+            (
+                "硫化氢",
+                hz_by_norm.get(h2s_norm),
+                lookup_physicochemical("硫化氢"),
+                "污水站/废水调节池",
+            )
+        )
+
     for med_disp, hz, prof, loc in candidate_hazards:
         if len(rows) >= 16:
             break
@@ -1168,6 +1196,88 @@ def build_gas_detector_schedule_rows(
     return rows
 
 
+def summarize_non_detector_chemical_rationale(
+    graph: CanonicalProjectGraph,
+    hazards: list[EvaluatedHazardFactor],
+    gas_det_rows: list[list[str]],
+) -> str:
+    """针对未纳入固定式气体探测报警表（T_GAS_DETECTORS）的高沸点固体/熔融物或 <1 t/a 痕量组分生成确定性依据说明。"""
+    covered_norms: set[str] = set()
+    for r in gas_det_rows:
+        if len(r) > 2 and r[2] not in ("—", "-", "", "/"):
+            nk = normalize_chem_name(r[2])
+            if nk:
+                covered_norms.add(nk)
+            core_k = extract_core_chem_name(r[2])
+            if core_k:
+                covered_norms.add(normalize_chem_name(core_k))
+            for raw_alt, mapped_alt in _GAS_DETECTOR_OEL_ALIASES.items():
+                if normalize_chem_name(mapped_alt) == nk:
+                    covered_norms.add(normalize_chem_name(raw_alt))
+
+    usage_by_norm = compute_hazard_annual_tons_map(graph)
+    low_temp_polymer = is_low_temp_solid_polymer_extrusion(graph)
+    non_volatile_names: list[str] = []
+    trace_or_monomer_names: list[str] = []
+
+    for hz in hazards:
+        if hz.category != "化学有害因素":
+            continue
+        if any(inrt in hz.canonical_name for inrt in _SIMPLE_INERT_ASPHYXIANTS_NO_TOXIC_DETECTOR):
+            continue
+        nk = normalize_chem_name(hz.canonical_name)
+        ck = normalize_chem_name(extract_core_chem_name(hz.canonical_name))
+        if nk in covered_norms or (ck and ck in covered_norms):
+            continue
+
+        prof = lookup_physicochemical(hz.canonical_name, hz.cas) or lookup_physicochemical(hz.raw_name, hz.cas)
+        u_info = (
+            usage_by_norm.get(nk)
+            or usage_by_norm.get(extract_core_chem_name(hz.canonical_name))
+            or usage_by_norm.get(normalize_chem_name(hz.raw_name))
+        )
+        eff_tons = u_info[0] if u_info else None
+        mat_obj = u_info[1] if u_info else None
+        is_lab_only = bool(mat_obj is not None and getattr(mat_obj, "is_lab_reagent_only", False))
+        is_non_vol = is_non_volatile_solid_for_gas_detector(hz.canonical_name, hz.category, prof) or (
+            prof is not None and prof.bp_c is not None and prof.bp_c >= 200.0 and not hz.is_highly_toxic
+        )
+        is_trace = bool(
+            (eff_tons is not None and eff_tons < 1.0 and not hz.is_highly_toxic)
+            or is_lab_only
+            or low_temp_polymer
+        )
+
+        if is_non_vol:
+            if prof and prof.mp_c is not None and prof.bp_c is not None and prof.mp_c > 25.0:
+                lbl = f"{hz.canonical_name}（熔点{prof.mp_c:g}℃/沸点{prof.bp_c:g}℃）"
+            elif prof and prof.bp_c is not None:
+                lbl = f"{hz.canonical_name}（沸点{prof.bp_c:g}℃/高沸点低挥发）"
+            else:
+                lbl = hz.canonical_name
+            if lbl not in non_volatile_names:
+                non_volatile_names.append(lbl)
+        elif is_trace:
+            if hz.canonical_name not in trace_or_monomer_names:
+                trace_or_monomer_names.append(hz.canonical_name)
+
+    parts: list[str] = []
+    if non_volatile_names:
+        parts.append(
+            f"高沸点/低饱和蒸气压固态、熔融或难挥发介质（{'、'.join(non_volatile_names[:6])}）常温极难气化形成连续扩散气相源，常规电化学及光离子化（PID）固定式气相探头在热熔或液雾工况易发生吸附失活，依 GBZ/T 223—2009 与 GB/T 50493—2019 不单设固定式气体探头，改为实施设备密闭真空操作、局部负压排风抽吸及定期定点空气采样检测管控"
+        )
+    if trace_or_monomer_names:
+        if low_temp_polymer:
+            parts.append(
+                f"低温热熔挤出微量残单（{'、'.join(trace_or_monomer_names[:6])}）无气瓶/储罐突发大量泄漏源，不单设固定式气体探头，依托局部负压集气罩+活性炭净化及定期定检管控"
+            )
+        else:
+            parts.append(
+                f"年耗量/衍生量 <1 t/a 或仅限化验室分析使用的挥发性组分（{'、'.join(trace_or_monomer_names[:6])}）无大宗工艺释放储罐，按 GBZ/T 223—2009 依托局部负压排风/通风柜、便携式巡检仪及定期采样检测管控，不单设 24h 固定式气体探头"
+            )
+    return "；".join(parts) + "。" if parts else ""
+
+
 # =====================================================================
 # 3. 局部排风罩与车间全面/事故通风定量校核（WS/T 757 / GBZ 1）
 # =====================================================================
@@ -1205,21 +1315,60 @@ def _extract_design_airflow_m3h(text: str | None) -> tuple[float | None, float |
     )
     if m_emg:
         emg_q = _to_val(m_emg.group(1), m_emg.group(2))
-    m_norm = re.search(
-        r"(?:正常风量|处理风量|设计风量|排风量|风机风量|总风量|风量)[:：\s]*(\d[\d,]*(?:\.\d+)?)\s*(?:m[³3]/h|CMH)?(?:\s*[×xX*]\s*(\d+)\s*台?)?",
+
+    # 1) 优先取明确汇总的“正常(排风/通风)风量”
+    m_explicit_norm = re.search(
+        r"正常(?:排风|通风)?风量[:：\s]*(\d[\d,]*(?:\.\d+)?)\s*(?:m[³3]/h|CMH)?(?:\s*[×xX*]\s*(\d+)\s*台?)?",
         text,
         re.IGNORECASE,
     )
-    if m_norm:
-        norm_q = _to_val(m_norm.group(1), m_norm.group(2))
-    elif emg_q is None:
-        m_any = re.search(
-            r"(\d[\d,]*(?:\.\d+)?)\s*(?:m[³3]/h|CMH)(?:\s*[×xX*]\s*(\d+)\s*台?)?",
+    if m_explicit_norm:
+        norm_q = _to_val(m_explicit_norm.group(1), m_explicit_norm.group(2))
+    else:
+        # 2) 若表述为“4个，每台风机：风量9300 m³/h”，乘以台数还原总风量
+        m_pref_cnt = re.search(
+            r"(\d+)\s*[台个套][^。；;\n]{0,16}?(?:每台(?:风机)?[:：]?\s*)?(?:风量|排风量|处理风量)[:：\s]*(\d[\d,]*(?:\.\d+)?)\s*(?:m[³3]/h|CMH)?",
             text,
             re.IGNORECASE,
         )
-        if m_any and float(m_any.group(1).replace(",", "")) >= 200.0:
-            norm_q = _to_val(m_any.group(1), m_any.group(2))
+        if m_pref_cnt:
+            norm_q = _to_val(m_pref_cnt.group(2), m_pref_cnt.group(1))
+        else:
+            multi_fan_matches = list(
+                re.finditer(
+                    r"(\d[\d,]*(?:\.\d+)?)\s*(?:m[³3]/h|CMH)\s*[×xX*]\s*(\d+)\s*台?",
+                    text,
+                    re.IGNORECASE,
+                )
+            )
+            if len(multi_fan_matches) >= 2:
+                norm_q = sum(_to_val(m.group(1), m.group(2)) for m in multi_fan_matches)
+            else:
+                m_norm = re.search(
+                    r"(?:处理风量|设计风量|排风量|风机风量|总风量|风量)[:：\s]*(\d[\d,]*(?:\.\d+)?)\s*(?:m[³3]/h|CMH)?(?:\s*[×xX*]\s*(\d+)\s*台?)?",
+                    text,
+                    re.IGNORECASE,
+                )
+                if m_norm:
+                    norm_q = _to_val(m_norm.group(1), m_norm.group(2))
+                elif emg_q is None:
+                    any_matches = [
+                        m
+                        for m in re.finditer(
+                            r"(\d[\d,]*(?:\.\d+)?)\s*(?:m[³3]/h|CMH)(?:\s*[×xX*]\s*(\d+)\s*台?)?",
+                            text,
+                            re.IGNORECASE,
+                        )
+                        if float(m.group(1).replace(",", "")) >= 200.0
+                        and not any(
+                            neg in text[max(0, m.start() - 12) : m.start()]
+                            for neg in ("已使用", "约需", "所需", "余量", "剩余", "现状")
+                        )
+                    ]
+                    if len(any_matches) >= 2:
+                        norm_q = sum(_to_val(m.group(1), m.group(2)) for m in any_matches)
+                    elif len(any_matches) == 1:
+                        norm_q = _to_val(any_matches[0].group(1), any_matches[0].group(2))
     return norm_q, emg_q
 
 
@@ -1250,7 +1399,11 @@ def build_ventilation_quant_rows(
     for pf in graph.protection_facilities:
         blob = f"{pf.name} {pf.technical_params or ''}"
         norm_q_pf, eq = _extract_design_airflow_m3h(blob)
-        flow_val = eq or (norm_q_pf if any(k in blob for k in ("全面", "事故", "轴流", "边墙风机", "排风机")) else None)
+        flow_val = eq or (
+            norm_q_pf
+            if any(k in blob for k in ("全面", "事故", "轴流", "边墙风机", "排风机", "排风系统", "机械排风"))
+            else None
+        )
         if flow_val:
             if getattr(pf, "building_id", None):
                 bid_k = str(pf.building_id)
@@ -1259,11 +1412,36 @@ def build_ventilation_quant_rows(
                 loc_key = pf.served_locations_or_equipment.split()[0]
                 emg_flow_by_bldg[loc_key] = emg_flow_by_bldg.get(loc_key, 0.0) + flow_val
 
+    # 仅对本项目实际承接的命名生产车间做风量核算，跳过未被引用的既有独立分车间
+    referenced_ws_blob = " ".join(
+        [
+            *(p.department_or_workshop or "" for p in graph.workforce_posts),
+            *(pl.name or "" for pl in graph.process_lines),
+            *(eq.workshop_or_line or "" for eq in graph.equipment),
+            *(pf.served_locations_or_equipment or "" for pf in graph.protection_facilities),
+            *(u.name or "" for u in graph.evaluation_units if u.is_in_scope),
+        ]
+    )
+    numbered_ws_rx = re.compile(r"^(?:第?[一二三四五六七八九十\d]+|[甲乙丙丁A-D])号?(?:生产)?车间$")
+    named_ws_in_refs = set(
+        re.findall(r"(?:第?[一二三四五六七八九十\d]+|[甲乙丙丁A-D])号?(?:生产)?车间", referenced_ws_blob)
+    )
+
     # Part A: 扫描封闭生产车间、甲/乙类库房与化验室 -> 定量核算全面通风与（涉毒场所）事故排风底线
     def _is_eligible_enclosed_building(b) -> bool:
         if not (b.footprint_area_m2 or b.gross_floor_area_m2):
             return False
         if any(nt in b.name for nt in non_prod_tokens):
+            return False
+        b_name_clean = (b.name or "").strip()
+        if (
+            b.change_kind == AssetChangeKind.RELIED_EXISTING
+            and named_ws_in_refs
+            and numbered_ws_rx.match(b_name_clean)
+            and b_name_clean not in named_ws_in_refs
+            and b.building_id not in emg_flow_by_bid
+            and b_name_clean not in emg_flow_by_bldg
+        ):
             return False
         fcls = (b.fire_hazard_class or "").strip()
         if "戊" in fcls or "戊类" in b.name or "民用" in fcls:
@@ -1341,14 +1519,21 @@ def build_ventilation_quant_rows(
             else ""
         )
 
-        # 交叉核查已有设计事故风量
         if matched_emg_q is not None:
-            if matched_emg_q >= q_emg_min:
-                verdict = f"符合（已配事故风量 {matched_emg_q:,.0f} m³/h ≥ 底线 {q_emg_min:,.0f} m³/h）{oversized_note}"
+            if is_oversized:
+                verdict = f"已配排风量 {matched_emg_q:,.0f} m³/h{oversized_note}"
+            elif matched_emg_q >= q_emg_min:
+                verdict = f"符合（已配事故风量 {matched_emg_q:,.0f} m³/h ≥ 底线 {q_emg_min:,.0f} m³/h）"
             else:
-                verdict = f"偏低待补强（已配事故风量 {matched_emg_q:,.0f} m³/h < 单层全室底线 {q_emg_min:,.0f} m³/h，须核对防火分区折算或增容）{oversized_note}"
+                verdict = f"偏低待补强（已配事故风量 {matched_emg_q:,.0f} m³/h < 单层全室底线 {q_emg_min:,.0f} m³/h，须核对防火分区折算或增容）"
         else:
             verdict = f"须在设计专篇按此风量底线校核风机选型并设事故排风联锁{oversized_note}"
+
+        quant_cell = (
+            "超大面积综合厂房（单层面积≥3,000 m²）不按整栋毛面积套算 12 次/h；须在设计专篇按涉毒局部封闭隔间净体积分室核算（日常≥6 次/h、事故≥12 次/h）"
+            if is_oversized
+            else f"日常参考风量 {q_daily:,.0f} m³/h；强制事故排风底线 {q_emg_min:,.0f} m³/h"
+        )
 
         rows.append(
             [
@@ -1357,7 +1542,7 @@ def build_ventilation_quant_rows(
                 vent_type,
                 f"{area_basis}，{h_note}，有效净体积 {v_net:,.1f} m³",
                 "日常机械通风 ≥6 次/h；事故排风 ≥12 次/h（GBZ 1—2010 §6.1.6、GB 50019—2015）",
-                f"日常参考风量 {q_daily:,.0f} m³/h；强制事故排风底线 {q_emg_min:,.0f} m³/h" + ("（整栋参考，应按涉毒局部封闭隔间净体积分室核算）" if is_oversized else ""),
+                quant_cell,
                 verdict,
             ]
         )
@@ -1412,8 +1597,12 @@ def build_ventilation_quant_rows(
             std_ctrl = "液体取样/灌装/敞口位局部排风罩口控制风速 ≥0.5 m/s（WS/T 757、GB/T 16758）"
             quant_ref = f"设计风量 {norm_q:,.0f} m³/h；罩口控制风速 ≥0.5 m/s" if norm_q else "罩口控制风速 ≥0.5 m/s（高毒/热源位取 0.5~1.0 m/s）"
 
-        raw_param_text = (pf.technical_params or "").strip().replace("\n", " ")
-        param_disp = _clip_clean_clause(raw_param_text, 48) or "设计参数待施工图细化"
+        raw_param_text = re.sub(
+            r"正常风量[:：]\s*/\s*m[³3]/h",
+            "正常风量:按需核定",
+            (pf.technical_params or "").strip().replace("\n", " "),
+        )
+        param_disp = _clip_clean_clause(raw_param_text, 160) or "设计参数待施工图细化"
 
         # 自动识别并纠偏提示原件量纲异常（如“过滤风速:20M/S”远超袋式除尘器常规 0.6~1.5 m/min）
         anomaly_note = ""
@@ -1497,13 +1686,41 @@ def build_ventilation_quant_rows(
                     break
 
     # 依托现有环保/排风设施风量余量定量校核（relied_capacity_margins）
+    def _is_valid_vent_margin(seg_txt: str) -> bool:
+        has_vent_tok = any(
+            k in seg_txt for k in ("风量", "排风", "废气", "尾气", "除尘", "m³/h", "m3/h", "Nm³/h", "CMH")
+        )
+        has_bad_bleed = any(
+            bad in seg_txt
+            for bad in (
+                "股权",
+                "注册资本",
+                "出资组建",
+                "城市投资",
+                "热力有限公司",
+                "供热",
+                "蒸汽",
+                "t/h",
+                "供气",
+                "天然气",
+                "消防站",
+                "供电",
+                "变压器",
+            )
+        )
+        return has_vent_tok and not has_bad_bleed
+
     ep_obj = graph.enterprise.existing_plant
-    margin_texts: list[str] = list(getattr(ep_obj, "relied_capacity_margins", None) or []) if ep_obj else []
+    margin_texts: list[str] = [
+        m
+        for m in (getattr(ep_obj, "relied_capacity_margins", None) or [])
+        if m and _is_valid_vent_margin(m)
+    ] if ep_obj else []
     for _, src_txt in extra_vent_sources:
         for seg in re.split(r"[。；;]", src_txt):
             if any(k in seg for k in ("余量", "富余")) or ("设计" in seg and ("已用" in seg or "现有" in seg) and ("m³/h" in seg or "m3/h" in seg.lower())):
                 clean_seg = seg.strip()
-                if clean_seg and clean_seg not in margin_texts:
+                if clean_seg and _is_valid_vent_margin(clean_seg) and clean_seg not in margin_texts:
                     margin_texts.append(clean_seg)
 
     for mg_txt in margin_texts[:4]:
@@ -1524,7 +1741,7 @@ def build_ventilation_quant_rows(
                 else f"偏低待补强（可用余量 {rem_q:,.0f} m³/h < 新增需求 {r_q:,.0f} m³/h，须扩容改造）"
             )
         else:
-            quant_str = mg_txt[:68]
+            quant_str = _clip_clean_clause(mg_txt, 160)
             is_short = any(k in mg_txt for k in ("不足", "不够", "超负荷"))
             verd_str = "偏低待补强（依托排风余量不足，须扩容）" if is_short else "符合（依托现有排风净化系统风量余量充足）"
         fac_lbl = "依托现有粉尘收集处理系统" if any(k in mg_txt for k in ("除尘", "布袋", "脉冲")) else "依托现有废气收集净化系统"
@@ -1533,7 +1750,7 @@ def build_ventilation_quant_rows(
                 str(len(rows) + 1),
                 fac_lbl,
                 "依托环保排风处理能力余量校核",
-                _clip_clean_clause(mg_txt, 56),
+                _clip_clean_clause(mg_txt, 160),
                 "现有已用风量 + 本项目新增风量 ≤ 系统设计总风量（GBZ 1—2010）",
                 quant_str,
                 verd_str,
@@ -1626,7 +1843,7 @@ def _select_respiratory_filter(
     ):
         return (
             "过滤式防毒面具无效（禁配滤毒盒）；高浓度积聚或受限空间缺氧作业须佩戴正压式空气呼吸器（SCBA）",
-            "GB 18664—2025；GB/T 16556—2007",
+            "GB 18664—2025",
             "单纯/惰性窒息性气体及甲烷无法被过滤式滤毒盒/AX活性炭罐有效吸附，缺氧或高浓环境强制配正压 SCBA（APF≥1000）",
         )
 
@@ -1679,8 +1896,8 @@ def _select_respiratory_filter(
     # 2. 一氧化碳
     if "一氧化碳" in fblob:
         return (
-            "CO 专用防毒滤毒罐或 GB/T 16556 正压式空气呼吸器（SCBA）（普通A/B/E/K型无效）",
-            "GB/T 16556—2007；GB 2890—2022",
+            "CO 专用防毒滤毒罐或 GB 18664 正压式空气呼吸器（SCBA）（普通A/B/E/K型无效）",
+            "GB 18664—2025；GB 2890—2022",
             "常规有机/无机滤盒无法吸附CO，正压SCBA APF≥1000",
         )
 
@@ -1695,8 +1912,8 @@ def _select_respiratory_filter(
     # 4. 硫化氢/氰化氢/氯气等无机毒气 -> B型（灰色）
     if any(k in fblob for k in ("硫化氢", "氰化氢", "氯气", "磷化氢", "砷化氢", "光气")):
         return (
-            "GB 2890—2022 B型（灰色）无机气体滤毒盒（清淤/进罐及受限空间强制配 GB/T 16556 正压式空气呼吸器 SCBA）",
-            "GB 2890—2022；GB/T 16556—2007",
+            "GB 2890—2022 B型（灰色）无机气体滤毒盒（清淤/进罐及受限空间强制配 GB 18664 正压式空气呼吸器 SCBA）",
+            "GB 2890—2022；GB 18664—2025",
             "常规巡检全面罩 APF=100；清淤/进罐/泄漏应急正压 SCBA APF≥1000（防闪电中毒）",
         )
 
@@ -1704,7 +1921,7 @@ def _select_respiratory_filter(
     if any(k in fblob for k in ("氮氧化物", "二氧化氮", "一氧化氮")):
         return (
             "GB 2890—2022 E型（黄色）酸性气体滤毒盒（伴酸雾加配 P2 滤棉；高浓度氮氧化物或受限空间强制用正压式空气呼吸器 SCBA，严禁配棕色 AX/A 有机活性炭罐防放热氧化风险）",
-            "GB 2890—2022；GB/T 16556—2007",
+            "GB 2890—2022；GB 18664—2025",
             "低浓度巡检 E型（黄色）酸性气体滤毒盒（APF=10/100），高浓度/受限空间强制正压 SCBA（APF≥1000），严禁误配有机活性炭罐",
         )
 
@@ -2481,6 +2698,29 @@ def _pick_project_hazards_by_keywords(
     return matched
 
 
+def project_uses_rto_or_incinerator(graph: CanonicalProjectGraph) -> bool:
+    """严格基于项目自身工程清单判定是否涉及 RTO/焚烧炉（避免既有全厂概述误染非 RTO 改扩建子项目）。"""
+    rto_kws = ("RTO", "RRTO", "蓄热", "催化燃烧", "焚烧")
+    non_rto_kws = ("活性炭", "冷凝", "喷淋", "水洗", "碱洗", "袋式除尘", "布袋")
+    own_blob = " ".join(
+        [
+            *(f"{pf.category} {pf.name} {pf.technical_params or ''}" for pf in graph.protection_facilities),
+            *(eq.name or "" for eq in graph.equipment),
+            *(b.name or "" for b in graph.buildings),
+            *(u.name or "" for u in graph.evaluation_units if u.is_in_scope),
+            *(f"{pl.name} {pl.process_overview}" for pl in graph.process_lines),
+        ]
+    )
+    if any(k in own_blob for k in rto_kws):
+        return True
+    if (graph.protection_facilities or graph.equipment) and any(k in own_blob for k in non_rto_kws):
+        return False
+    ut_blob = " ".join(f"{u.system_type} {u.description}" for u in graph.utilities)
+    return any(k in ut_blob for k in rto_kws) and not re.search(
+        r"(?:不并入|不接入|未设|不设|无|不涉及)[^。；\n]{0,12}(?:RTO|焚烧)", ut_blob
+    )
+
+
 def build_public_utility_hazard_rows(
     graph: CanonicalProjectGraph,
     hazards: list[EvaluatedHazardFactor],
@@ -2538,15 +2778,28 @@ def build_public_utility_hazard_rows(
         return True
 
     def _match_utilities(kws: tuple[str, ...]) -> list:
-        hits = []
+        type_hits: list = []
+        desc_hits: list = []
         for idx_u, ut in enumerate(graph.utilities):
             if not _is_active_utility(ut):
                 continue
-            blob = f"{ut.system_type} {ut.description} {' '.join(ut.involved_chemicals_or_fuels)}"
-            if any(k in blob for k in kws):
+            if any(k in (ut.system_type or "") for k in kws):
                 covered_util_indices.add(idx_u)
-                hits.append(ut)
-        return hits
+                type_hits.append(ut)
+                continue
+            cleaned_desc = re.sub(r"拟建项目辅助装置主要包括[^。；;\n]*", "", ut.description or "")
+            desc_blob = f"{cleaned_desc} {' '.join(ut.involved_chemicals_or_fuels)}"
+            if any(k in desc_blob for k in kws):
+                covered_util_indices.add(idx_u)
+                desc_hits.append(ut)
+        return type_hits + desc_hits
+
+    def _pick_util_title(uts: list, title_kws: tuple[str, ...], fallback: str) -> str:
+        for ut in uts:
+            st = (ut.system_type or "").strip()
+            if st and any(k in st for k in title_kws):
+                return st
+        return fallback
 
     def _match_strings(pool: list[str], kws: tuple[str, ...], limit: int = 4) -> list[str]:
         out: list[str] = []
@@ -2586,7 +2839,11 @@ def build_public_utility_hazard_rows(
         u_title = (
             heat_bldgs[0]
             if heat_bldgs
-            else (heat_uts[0].system_type if heat_uts else ("供热及热媒加热单元" if is_fuel_boiler else "模温/蒸汽换热辅机单元"))
+            else _pick_util_title(
+                heat_uts,
+                heat_kws,
+                "供热及热媒加热单元" if is_fuel_boiler else "模温/蒸汽换热辅机单元",
+            )
         )
         param_hint = next((u.key_parameters for u in heat_uts if u.key_parameters), None)
         eq_desc_parts = heat_eqs or ([u.system_type for u in heat_uts[:2]]) or ["热媒循环及蒸汽供热管网"]
@@ -2622,7 +2879,11 @@ def build_public_utility_hazard_rows(
         u_title = (
             "空压与制氮供气站"
             if has_n2
-            else ("压缩空气/真空气源系统" if "制氮" in (air_uts[0].system_type if air_uts else "") else (air_uts[0].system_type if air_uts else "压缩空气/真空动力单元"))
+            else _pick_util_title(
+                air_uts,
+                ("空压", "压缩空气", "供气"),
+                "压缩空气/真空气源系统",
+            )
         )
         eq_ops = "、".join((air_eqs or air_units or ["螺杆空压机及储气干燥组件"])[:4]) + "连续运转及冷凝水排放"
         h_factors = ["噪声"] + (["氮气（密闭空间泄漏单纯性窒息风险）"] if has_n2 else [])
@@ -2649,7 +2910,11 @@ def build_public_utility_hazard_rows(
             + water_bldgs
             + water_units
         )
-        u_title = water_bldgs[0] if water_bldgs else (water_uts[0].system_type if water_uts else "循环冷却水及制冷给水单元")
+        u_title = water_bldgs[0] if water_bldgs else _pick_util_title(
+            water_uts,
+            ("供水", "给水", "给排水", "循环水", "冷却水", "冷冻", "制冷", "纯水", "软水"),
+            "循环冷却水及制冷给水单元",
+        )
         eq_ops = "、".join((water_eqs or water_bldgs or ["循环冷却水泵、冷却塔风机及水质稳定加药装置"])[:3]) + "运转及药剂投加"
         w_hz = ["噪声"]
         if any(k in w_blob for k in ("液氨", "氨制冷")):
@@ -2696,7 +2961,7 @@ def build_public_utility_hazard_rows(
     ):
         ww_blob = f"{ww_desc_blob} " + " ".join(u.system_type for u in ww_uts)
         is_bio_sewage = any(k in ww_blob for k in ("污水", "生化", "厌氧", "调节池", "高浓度废水", "三废"))
-        u_title = ww_bldgs[0] if ww_bldgs else (ww_uts[0].system_type if ww_uts else "废水收集与污水处理站")
+        u_title = ww_bldgs[0] if ww_bldgs else _pick_util_title(ww_uts, ("污水", "废水"), "废水收集与污水处理站")
         eq_ops = "、".join((ww_eqs or ww_bldgs or ["废水调节池、酸碱中和加药及污泥压滤装置"])[:4]) + "加药调节、巡检与卸泥"
         ww_hz: list[str] = []
         if is_bio_sewage:
@@ -2727,11 +2992,18 @@ def build_public_utility_hazard_rows(
     proc_pf_blob = " ".join([pl.process_overview for pl in graph.process_lines])
     has_proc_carbon = "活性炭" in proc_pf_blob
     if exh_uts or exh_pfs or exh_eqs or exh_bldgs or exh_units or has_proc_carbon:
-        exh_blob = " ".join(
-            [f"{u.system_type} {u.description}" for u in exh_uts] + exh_pfs + exh_eqs + exh_bldgs + exh_units + [proc_pf_blob]
-        )
+        uses_rto = project_uses_rto_or_incinerator(graph)
+        exh_ut_texts = [
+            f"{u.system_type} " + (
+                re.sub(r"[^。；\n]*?(?:RTO|RRTO|焚烧炉)[^。；\n]*", "", u.description or "")
+                if not uses_rto
+                else (u.description or "")
+            )
+            for u in exh_uts
+        ]
+        exh_blob = " ".join(exh_ut_texts + exh_pfs + exh_eqs + exh_bldgs + exh_units + [proc_pf_blob])
         has_scrub = any(k in exh_blob for k in ("水洗", "碱洗", "喷淋", "吸收塔", "洗涤塔"))
-        has_rto = any(k in exh_blob for k in ("RTO", "RRTO", "蓄热", "催化燃烧", "焚烧"))
+        has_rto = uses_rto and any(k in exh_blob for k in ("RTO", "RRTO", "蓄热", "催化燃烧", "焚烧"))
         has_carb = "活性炭" in exh_blob
         has_nmp_rec = any(k in exh_blob for k in ("NMP回收", "冷凝回收"))
         dev_parts: list[str] = []
@@ -2870,21 +3142,42 @@ def build_public_utility_hazard_rows(
         )
         has_battery = any(k in pwr_blob for k in ("蓄电池", "充电间", "电瓶充电", "叉车充电"))
         has_diesel_gen = "柴油发电机" in pwr_blob
-        u_title = pwr_bldgs[0] if pwr_bldgs else (pwr_uts[0].system_type if pwr_uts else "厂区供配电及变配电室")
+        global_hz_norms = {normalize_chem_name(h.canonical_name) for h in hazards}
+        has_nox_global = normalize_chem_name("氮氧化物") in global_hz_norms
+        has_co_global = normalize_chem_name("一氧化碳") in global_hz_norms
+        diesel_exhaust_in_hazards = has_nox_global or has_co_global
+        u_title = pwr_bldgs[0] if pwr_bldgs else _pick_util_title(
+            pwr_uts,
+            ("供电", "供配电", "配电", "变电", "电源"),
+            "厂区供配电及变配电室",
+        )
         eq_ops = "10kV/0.4kV 高低压开关柜、电力变压器" + ("、蓄电池充放电装置" if has_battery else "") + ("、应急柴油发电机" if has_diesel_gen else "") + "带电运行与电工巡检"
         p_hz = ["工频电场", "噪声"]
         if has_battery:
             p_hz.append("硫酸及三氧化硫")
+        if has_diesel_gen and diesel_exhaust_in_hazards:
+            if has_nox_global:
+                p_hz.append("氮氧化物")
+            if has_co_global:
+                p_hz.append("一氧化碳")
+        diesel_mech_note = ""
+        diesel_ctrl_note = ""
         if has_diesel_gen:
-            p_hz.extend(["氮氧化物", "一氧化碳"])
+            if diesel_exhaust_in_hazards:
+                diesel_mech_note = "；应急柴油发电机应急启动及短时试机排放微量氮氧化物、一氧化碳烟气，经专用排烟管道直排室外高空"
+            else:
+                diesel_mech_note = "；应急柴油发电机仅于停电应急或月度短时试机运行，其排烟经专用排烟管直排室外高空，巡检人员不长期接触"
+            diesel_ctrl_note = "；应急柴油发电机设置独立隔声机房、防振基础及室外高空专用排烟管"
         mech = (
             "高压配电装置与电力变压器运行产生工频电磁场及铁芯电磁嗡鸣噪声"
             + ("，铅酸蓄电池充电末期电解液析气产生微量硫酸雾" if has_battery else "")
+            + diesel_mech_note
             + "；值班维修电工定时巡检抄表与倒闸停送电操作时短时接触"
         )
         ctrl = (
             "变配电室独立隔离设置、干式/油浸变压器配减振器，高压柜前铺设绝缘胶垫并张贴当心触电与电磁辐射标识"
             + ("；蓄电池充电间设耐酸防爆机械排风" if has_battery else "")
+            + diesel_ctrl_note
         )
         _add_row(u_title, eq_ops, p_hz, mech, ctrl)
 
@@ -2898,9 +3191,14 @@ def build_public_utility_hazard_rows(
             if ch and ch.strip()
         ]
         param_str = f"（{ut.key_parameters}）" if ut.key_parameters else ""
+        clean_desc = (ut.description or "").strip()
+        for _ in range(3):
+            clean_desc = re.sub(r"^(?:[^|\n]{1,20}\|\s*)+", "", clean_desc)
+        clean_desc = re.sub(r"\|\s*[^|]*$", "", clean_desc).replace("|", "，").strip(" ，,：:")
+        desc_clause = _clip_clean_clause(clean_desc, 72) if clean_desc else ut.system_type
         _add_row(
             ut.system_type,
-            f"{ut.description[:60]}{param_str}",
+            f"{desc_clause}{param_str}",
             [*fuel_hz, "噪声"],
             f"公用辅助子系统（{ut.change_kind.value}）设备连续运行产生机械动力噪声及介质巡检接触",
             "落实动力设备减振隔声、管路密闭防漏及日常点检个体防护",
@@ -2987,9 +3285,12 @@ def detect_confined_space_carriers(graph: CanonicalProjectGraph) -> list[str]:
         _check_candidate(b.name)
         if b.layout_by_floor and any(k in b.layout_by_floor for k in ("地下池", "调节池", "地坑", "地窖", "污水池", "澄清池")):
             _check_candidate(f"{b.name}（地下池/地坑）")
+    uses_rto = project_uses_rto_or_incinerator(graph)
     for ut in graph.utilities:
         ut_txt = f"{ut.system_type} {ut.description}"
         for tok in ("调节池", "生化池", "厌氧池", "澄清池", "污水池", "事故池", "热媒锅炉", "蒸汽锅炉", "RTO", "焚烧炉", "液氮储罐"):
+            if tok in ("RTO", "焚烧炉") and not uses_rto:
+                continue
             if tok in ut_txt and not re.search(rf"(?:不设|未设|无|不含|取消|依托园区|市政)[^。；;，,]{{0,10}}{re.escape(tok)}", ut_txt):
                 _check_candidate(tok)
     for pf in graph.protection_facilities:
@@ -2999,11 +3300,26 @@ def detect_confined_space_carriers(graph: CanonicalProjectGraph) -> list[str]:
     return carriers
 
 
+def format_confined_action_phrase(carriers: list[str]) -> str:
+    """依据实际受限空间载体类型动态组合清理/检修动作短语，杜绝无釜/无罐项目出现“清釜进罐”错配。"""
+    blob = " ".join(carriers)
+    acts: list[str] = []
+    if any(k in blob for k in ("釜", "反应", "蒸发")):
+        acts.append("清釜")
+    if any(k in blob for k in ("罐", "槽", "塔", "窑", "炉", "除尘")):
+        acts.append("进罐/入塔")
+    if any(k in blob for k in ("污水", "废水", "池", "井", "坑", "沟", "站")):
+        acts.append("清淤")
+    acts.append("内件检维修")
+    return "、".join(acts)
+
+
 def format_gb30871_confined_space_measures(carriers: list[str]) -> str:
     """生成对标 GB 30871—2022 与 GBZ/T 205—2007 的受限空间作业八项硬措施标准段落。"""
-    carrier_txt = "、".join(carriers[:12]) if carriers else "受限空间设备设施"
+    carrier_txt = "、".join(carriers) if carriers else "受限空间设备设施"
+    action_txt = format_confined_action_phrase(carriers)
     return (
-        f"针对本项目识别出的受限空间载体（{carrier_txt}），清釜、进罐、清淤及内件检维修必须严格执行《危险化学品企业特殊作业安全规范》（GB 30871—2022）"
+        f"针对本项目识别出的受限空间载体（{carrier_txt}），{action_txt}必须严格执行《危险化学品企业特殊作业安全规范》（GB 30871—2022）"
         "与《密闭空间作业职业危害防护规范》（GBZ/T 205—2007）八项硬性管控措施："
         "①加装盲板或拆除一段管道实施可靠物理隔绝（严禁以水封或关闭阀门代替盲板）；"
         "②切断搅拌、输送及加热动力电源并执行断电上锁挂牌（LOTO）；"
@@ -3212,9 +3528,10 @@ def build_abnormal_and_confined_space_rows(
         if has_sewage_carrier:
             cs_hazards.extend(["硫化氢", "氨"])
         cs_hazards.extend((chem_hz[:3] or acid_alkali_hz[:3] or dust_hz[:2]))
+        cs_actions = format_confined_action_phrase(confined_carriers)
         _append(
-            "[受限空间] 釜/罐/塔/池内部清釜清淤与内件检维修",
-            "、".join(confined_carriers[:6]),
+            f"[受限空间] {'、'.join(confined_carriers[:6])}等{cs_actions}",
+            "、".join(confined_carriers),
             cs_hazards,
             "釜、罐、塔、地下池槽等受限空间内部封闭狭窄、自然通风极差，清理壁挂残渣/污泥或内件动火检修时残存毒物瞬间高浓度释放，且氮气吹扫残留或氧化/微生物耗氧极易导致严重缺氧（<19.5% VOL），盲目进入或无防护施救极易引发急性中毒与闪电式窒息",
             "严格执行 GB 30871—2022 与 GBZ/T 205—2007 八项硬措施：办理《受限空间安全作业票》、加装盲板隔绝（禁以关阀/水封代替）、动力电断电上锁挂牌（LOTO）、“先通风、再检测、后作业”（氧含量 19.5%~23.5% VOL 且毒物达标）、便携式复合气体连续监测、外部双人专职监护、强制配备正压式空气呼吸器（SCBA，严禁滤毒罐进罐抢险）及救生三脚架",

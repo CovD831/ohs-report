@@ -430,9 +430,8 @@ class TableAuditGate:
                             "PPE 配备表“车间/作业岗位”列为空白或横杠占位",
                         )
                     )
-        t_comp = tables_by_id.get("T_PROJECT_COMPOSITION")
-        if t_comp:
-            for ri, r in enumerate(t_comp.rows, 1):
+        for tb in self.bundle.tables:
+            for ri, r in enumerate(tb.rows, 1):
                 for ci, cell in enumerate(r, 1):
                     if "|" in str(cell or ""):
                         findings.append(
@@ -440,10 +439,26 @@ class TableAuditGate:
                                 "L1_TABLE",
                                 "TB-09_CELL_INTEGRITY",
                                 "error",
-                                f"{t_comp.table_number} 第{ri}行第{ci}列",
-                                f"工程组成表残留原始表格竖线串列符“|”：{str(cell)[:36]}",
+                                f"{tb.table_number} 第{ri}行第{ci}列",
+                                f"表格残留原始表格竖线串列符“|”：{str(cell)[:36]}",
                             )
                         )
+        t_vent_chk = tables_by_id.get("T_VENTILATION_QUANT")
+        if t_vent_chk:
+            for ri, r in enumerate(t_vent_chk.rows, 1):
+                row_s = " ".join(str(c or "") for c in r)
+                if any(bad in row_s for bad in ("股权比例", "热力有限公司", "出资组建")) or re.search(
+                    r"正常风量[:：]\s*/", row_s
+                ):
+                    findings.append(
+                        QualityFinding(
+                            "L1_TABLE",
+                            "TB-09_CELL_INTEGRITY",
+                            "error",
+                            f"{t_vent_chk.table_number} 第{ri}行",
+                            f"通风校核表混入非排风企业/供热说明或无效斜杠参数：{row_s[:42]}",
+                        )
+                    )
         t_prot_chk = tables_by_id.get("T_PROTECTION")
         if t_prot_chk:
             for ri, r in enumerate(t_prot_chk.rows, 1):
@@ -531,12 +546,14 @@ def build_book_fact_state(
 
     tables_by_id = {t.table_id: t for t in bundle.tables}
 
+    _TAG_SUFFIX_RE = re.compile(r"[（(](?:微量关注|微量/低暴露重点关注因子|高毒)[）)]|［高毒］")
+
     # 危害链条集合
     t_health = tables_by_id.get("T_HEALTH_CHEM")
     if t_health:
         for r in t_health.rows:
             if len(r) >= 2 and r[1]:
-                raw = re.sub(r"（高毒）|［高毒］", "", str(r[1])).strip()
+                raw = _TAG_SUFFIX_RE.sub("", str(r[1])).strip()
                 state.health_table_factors.add(normalize_chem_name(raw))
                 if "高毒" in str(r[1]):
                     state.involves_highly_toxic = True
@@ -545,13 +562,15 @@ def build_book_fact_state(
     if t_oel:
         for r in t_oel.rows:
             if len(r) >= 2 and r[1]:
-                state.oel_table_factors.add(normalize_chem_name(str(r[1]).strip()))
+                raw_o = _TAG_SUFFIX_RE.sub("", str(r[1])).strip()
+                state.oel_table_factors.add(normalize_chem_name(raw_o))
 
     t_surv = tables_by_id.get("T_SURVEILLANCE")
     if t_surv:
         for r in t_surv.rows:
             if len(r) >= 2 and r[1]:
-                state.surv_table_factors.add(normalize_chem_name(str(r[1]).strip()))
+                raw_s = _TAG_SUFFIX_RE.sub("", str(r[1])).strip()
+                state.surv_table_factors.add(normalize_chem_name(raw_s))
 
     state.focus_chem_and_dust = set(state.health_table_factors)
 
@@ -784,6 +803,22 @@ class WholeBookConsistencyGate:
                             "前序检查表已判风向布置不符合，但该节正向宣称风向匹配关系合理/符合",
                         )
                     )
+        exhaust_downwind_rx = re.compile(
+            r"(?:排放口|排风口|排气筒|排放源|散毒点|污染源)[^，。；\n]{0,18}?(?:布置|布设|设置|设|位)(?:在|于)[^，。；\n]{0,12}?(?:全年|常年)?最小频率风向的?下风[向侧]"
+        )
+        for s in self.draft.sections:
+            stxt = "\n".join(s.paragraphs)
+            m_edw = exhaust_downwind_rx.search(stxt)
+            if m_edw:
+                findings.append(
+                    QualityFinding(
+                        "L2_WHOLE_BOOK",
+                        "WB-02_CROSS_SECTION_CONTRADICTION",
+                        "error",
+                        f"节 {s.section_code}",
+                        f"排放口/排气筒误置于最小频率风向下风侧：“{m_edw.group(0)}”",
+                    )
+                )
         if self.state.non_compliant_topics:
             concl_secs = [
                 s for s in self.draft.sections
@@ -1053,17 +1088,25 @@ class WholeBookConsistencyGate:
             and not any(k in (b.name or "") for k in ("储罐", "罐区", "棚"))
             for b in self.graph.buildings
         )
-        is_existing_hall_no_civil = (
+        explicit_no_new_civil = bool(
+            re.search(
+                r"不涉及新建土建|不新建(?:主体)?(?:生产)?(?:厂房|车间)|无需新建土建|不新增土建|不涉及土建|租赁现有(?:已建)?(?:工业)?厂房",
+                const_mode_txt,
+            )
+        )
+        is_existing_hall_no_civil = explicit_no_new_civil or (
             bool(
                 re.search(
-                    r"租赁|租用|依托现有|利旧|现有厂房|已建厂房|原有厂房|利用现有|无需新建土建|不新建厂房|不涉及新建土建|不新增土建|不涉及土建|现有车间内",
+                    r"租赁|租用|依托现有|利旧|现有厂房|已建厂房|原有厂房|利用现有|现有车间内",
                     const_mode_txt,
                 )
             )
             and not has_newly_built_civil_bldg
         )
         if is_existing_hall_no_civil:
-            civil_leak_rx = re.compile(r"(?:土建基础开挖|基坑开挖|打桩作业|桩基施工|商品混凝土浇筑|混凝土浇筑振捣|钢筋绑扎焊接)")
+            civil_leak_rx = re.compile(
+                r"(?:土建基础开挖|基坑开挖|打桩作业|桩基施工|商品混凝土浇筑|混凝土浇筑振捣|钢筋绑扎焊接|场地平整与土建基础施工|混凝土工|钢筋泥瓦工)"
+            )
             for s in self.draft.sections:
                 if not (s.section_code.startswith(("3.", "5.", "6.")) or "施工" in s.title):
                     continue
@@ -1252,6 +1295,46 @@ class ClaimGroundingGate:
                             "error",
                             f"节 {s.section_code}",
                             "类比体检原始因素不含噪声，正文严禁宣称类比体检覆盖噪声",
+                        )
+                    )
+
+            # CG-06: 无逐点实测记录时严禁在 3.3 / 4.3 正文编造具体实测数值
+            if not self.all_records and (
+                s.section_code in ("3.3", "4.3") or ("类比" in s.title and "检测" in s.title)
+            ):
+                zero_rec_rx = re.compile(
+                    r"(?:实测(?:结果|浓?度?|声级|值)?|测得|检测结果|检出|时间加权平均浓度|短时间接触浓度|C-?TWA|C-?STEL|MAC|LEX,8h|等效声级)"
+                    r"[^。；\n]{0,16}?(?:低于|<|＜|为|达|在|约)?\s*\d+(?:\.\d+)?(?:\s*[~～\-－]\s*\d+(?:\.\d+)?)?\s*(?:mg/m[³3]|dB\(A\)|℃)"
+                )
+                for m_zf in zero_rec_rx.finditer(stxt):
+                    ctx_before = stxt[max(0, m_zf.start() - 14) : m_zf.start()]
+                    if any(k in m_zf.group(0) or k in ctx_before for k in ("限值", "GBZ", "标准")):
+                        continue
+                    findings.append(
+                        QualityFinding(
+                            "L3_GROUNDING",
+                            "CG-06_ZERO_RECORD_FABRICATION",
+                            "error",
+                            f"节 {s.section_code}",
+                            f"类比原始资料无逐点实测数值记录，正文严禁编造具体实测读数：“{m_zf.group(0)}”",
+                        )
+                    )
+                    break
+
+            # CG-07: 预评价正文严禁宣称“本次现场勘查对本项目实测确定”
+            if "status" not in (getattr(self.draft, "report_kind", "") or "").lower():
+                self_meas_rx = re.compile(
+                    r"本次(?:现场勘查|现场调查|评价)[^。；\n]{0,18}?(?:实测(?:确定|检出|测得|获得)|采样检测(?:拟建|本)项目)"
+                )
+                m_sm = self_meas_rx.search(stxt)
+                if m_sm and "类比" not in stxt[max(0, m_sm.start() - 12) : m_sm.end()]:
+                    findings.append(
+                        QualityFinding(
+                            "L3_GROUNDING",
+                            "CG-07_PREEVAL_SELF_MEASUREMENT",
+                            "error",
+                            f"节 {s.section_code}",
+                            f"预评价项目尚未建成投产，正文严禁宣称由本次现场勘查实测确定：“{m_sm.group(0)}”",
                         )
                     )
 

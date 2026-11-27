@@ -329,8 +329,10 @@ def _extract_max_process_temp_for_hazard(
     matched_temps: list[float] = []
     fallback_thermal_temps: list[float] = []
     temp_rx = re.compile(r"(-?\d+(?:\.\d+)?)\s*(?:[～~—\-至到]\s*(-?\d+(?:\.\d+)?)\s*)?[℃°C]")
+    furnace_rx = re.compile(r"炉|窑|RTO|RRTO|焚烧|煅烧|熔融|裂解")
 
-    def _collect_temps(txt: str, bucket: list[float]) -> None:
+    def _collect_temps(txt: str, bucket: list[float], *, allow_extreme: bool = True) -> None:
+        raw_vals: list[float] = []
         for m in temp_rx.finditer(txt):
             for grp in (m.group(1), m.group(2)):
                 if not grp:
@@ -340,7 +342,10 @@ def _extract_max_process_temp_for_hazard(
                 except ValueError:
                     continue
                 if -50.0 <= val <= 1500.0:
-                    bucket.append(val)
+                    raw_vals.append(val)
+        if not allow_extreme and any(v <= 150.0 for v in raw_vals) and any(v >= 450.0 for v in raw_vals):
+            raw_vals = [v for v in raw_vals if v < 450.0]
+        bucket.extend(raw_vals)
 
     for ln in graph.process_lines:
         for st in ln.steps:
@@ -359,10 +364,11 @@ def _extract_max_process_temp_for_hazard(
 
     for eq in graph.equipment:
         eq_blob = " ".join(p for p in (eq.name, eq.operating_temp_c or "", " ".join(eq.involved_media)) if p)
+        is_furnace_eq = bool(furnace_rx.search(eq.name or ""))
         if eq.operating_temp_c:
-            _collect_temps(eq.operating_temp_c, fallback_thermal_temps)
+            _collect_temps(eq.operating_temp_c, fallback_thermal_temps, allow_extreme=is_furnace_eq)
         if any(tok in eq_blob for tok in tokens):
-            _collect_temps(eq_blob, matched_temps)
+            _collect_temps(eq_blob, matched_temps, allow_extreme=is_furnace_eq)
 
     pool = matched_temps or fallback_thermal_temps
     return max(pool) if pool else None

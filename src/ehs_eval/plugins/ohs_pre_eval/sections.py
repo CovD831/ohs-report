@@ -45,7 +45,7 @@ def build_pre_eval_sections(graph: CanonicalProjectGraph) -> list[SectionDefinit
     add("1.3.1", "法律、行政法规及部门规章", 3, "deterministic_prose", "GBZ/T 196—2025 §10.2.1")
     add("1.3.2", "技术规范和标准", 3, "deterministic_prose", "GBZ/T 196—2025 §10.2.1")
     add("1.3.3", "基础技术资料依据", 3, "deterministic_prose", "GBZ/T 196—2025 §10.2.1")
-    add("1.4", "评价范围与评价单元划分", 2, "llm_guided", "GBZ/T 196—2025 §10.2.1", (280, 480))
+    add("1.4", "评价范围与评价单元划分", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.1", (280, 480))
     add("1.5", "评价内容", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.1")
     add("1.6", "评价方法", 2, "container_only", "GBZ/T 196—2025 §10.2.1")
     add("1.6.1", "类比法", 3, "deterministic_prose", "GBZ/T 196—2025 §10.2.1")
@@ -69,16 +69,16 @@ def build_pre_eval_sections(graph: CanonicalProjectGraph) -> list[SectionDefinit
     c_eng = str(ch)
     add(c_eng, "建设项目工程分析", 1, "container_only", "GBZ/T 196—2025 §10.2.3")
     add(f"{c_eng}.1", "工程概况", 2, "container_only", "GBZ/T 196—2025 §10.2.3.1")
-    add(f"{c_eng}.1.1", "项目基本情况与主要技术经济指标", 3, "llm_guided", "GBZ/T 196—2025 §10.2.3.1", (320, 520))
+    add(f"{c_eng}.1.1", "项目基本情况与主要技术经济指标", 3, "deterministic_prose", "GBZ/T 196—2025 §10.2.3.1", (320, 520))
     add(f"{c_eng}.1.2", "拟建地点、自然气象条件与周边环境概况", 3, "llm_guided", "GBZ/T 196—2025 §10.2.3.1", (360, 600), flowchart="wind_rose")
-    add(f"{c_eng}.1.3", "项目组成、公用辅助工程及依托利旧情况", 3, "llm_guided", "GBZ/T 196—2025 §10.2.3.1", (420, 680))
-    add(f"{c_eng}.1.4", "生产制度、岗位设置及劳动定员", 3, "llm_guided", "GBZ/T 196—2025 §10.2.3.1", (260, 440))
+    add(f"{c_eng}.1.3", "项目组成、公用辅助工程及依托利旧情况", 3, "deterministic_prose", "GBZ/T 196—2025 §10.2.3.1", (420, 680))
+    add(f"{c_eng}.1.4", "生产制度、岗位设置及劳动定员", 3, "deterministic_prose", "GBZ/T 196—2025 §10.2.3.1", (260, 440))
 
-    add(f"{c_eng}.2", "选址分析与评价", 2, "llm_guided", "GBZ/T 196—2025 §10.2.3.2", (220, 380))
+    add(f"{c_eng}.2", "选址分析与评价", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.3.2", (220, 380))
 
     add(f"{c_eng}.3", "总体布局分析与评价", 2, "container_only", "GBZ/T 196—2025 §10.2.3.3")
     add(f"{c_eng}.3.1", "总平面布置与竖向布置分析", 3, "llm_guided", "GBZ/T 196—2025 §10.2.3.3", (350, 580), flowchart="plant_zonation")
-    add(f"{c_eng}.3.2", "总体布局符合性评价", 3, "llm_guided", "GBZ/T 196—2025 §10.2.3.3", (160, 280))
+    add(f"{c_eng}.3.2", "总体布局符合性评价", 3, "deterministic_prose", "GBZ/T 196—2025 §10.2.3.3", (160, 280))
 
     add(f"{c_eng}.4", "产品及原辅材料分析", 2, "llm_guided", "GBZ/T 196—2025 §10.2.3.4", (420, 680))
 
@@ -92,21 +92,21 @@ def build_pre_eval_sections(graph: CanonicalProjectGraph) -> list[SectionDefinit
     else:
         add(f"{c_eng}.5.1", "主体生产工艺原理与作业流程分析", 3, "llm_guided", "GBZ/T 196—2025 §10.2.3.5", (650, 1050), flowchart="process_line:0")
         eval_sub_idx = 2
-    add(f"{c_eng}.5.{eval_sub_idx}", "生产工艺先进性（密闭化、自动化）与符合性评价", 3, "llm_guided", "GBZ/T 196—2025 §10.2.3.5", (240, 400))
+    add(f"{c_eng}.5.{eval_sub_idx}", "生产工艺先进性（密闭化、自动化）与符合性评价", 3, "deterministic_prose", "GBZ/T 196—2025 §10.2.3.5", (240, 400))
 
-    add(f"{c_eng}.6", "生产设备及布局分析与评价", 2, "llm_guided", "GBZ/T 196—2025 §10.2.3.6", (280, 480))
-    add(f"{c_eng}.7", "建筑卫生学分析与评价", 2, "llm_guided", "GBZ/T 196—2025 §10.2.3.7", (360, 580))
-    add(f"{c_eng}.8", "辅助用室分析与评价", 2, "llm_guided", "GBZ/T 196—2025 §10.2.3.8", (280, 460))
+    add(f"{c_eng}.6", "生产设备及布局分析与评价", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.3.6", (280, 480))
+    add(f"{c_eng}.7", "建筑卫生学分析与评价", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.3.7", (360, 580))
+    add(f"{c_eng}.8", "辅助用室分析与评价", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.3.8", (280, 460))
     add(f"{c_eng}.9", "建设施工及安装调试期工程简析", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.3")
     ch += 1
 
     # ==================== 第 4 章 类比企业（项目）调查与分析 ====================
     c_ana = str(ch)
     add(c_ana, "类比企业（项目）调查与分析", 1, "container_only", "GBZ/T 196—2025 §10.2.4")
-    add(f"{c_ana}.1", "类比项目的选择与可比性分析", 2, "llm_guided", "GBZ/T 196—2025 §10.2.4", (300, 500))
-    add(f"{c_ana}.2", "类比企业职业卫生现场调查分析", 2, "llm_guided", "GBZ/T 196—2025 §10.2.4", (420, 680))
-    add(f"{c_ana}.3", "类比企业工作场所职业病危害因素检测结果分析", 2, "llm_guided", "GBZ/T 196—2025 §10.2.4", (450, 750))
-    add(f"{c_ana}.4", "类比企业职业健康监护情况、资料不确定度与类比结论", 2, "llm_guided", "GBZ/T 196—2025 §10.2.4", (380, 620))
+    add(f"{c_ana}.1", "类比项目的选择与可比性分析", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.4", (300, 500))
+    add(f"{c_ana}.2", "类比企业职业卫生现场调查分析", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.4", (420, 680))
+    add(f"{c_ana}.3", "类比企业工作场所职业病危害因素检测结果分析", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.4", (450, 750))
+    add(f"{c_ana}.4", "类比企业职业健康监护情况、资料不确定度与类比结论", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.4", (380, 620))
     ch += 1
 
     # ==================== 第 5 章 职业病危害因素及危害程度分析 ====================
@@ -116,7 +116,7 @@ def build_pre_eval_sections(graph: CanonicalProjectGraph) -> list[SectionDefinit
     add(f"{c_haz}.1.1", "生产工艺及公用辅助过程职业病危害因素识别", 3, "llm_guided", "GBZ/T 196—2025 §10.2.5.1", (650, 1050))
     add(f"{c_haz}.1.2", "生产环境与劳动过程中的职业病危害因素识别", 3, "llm_guided", "GBZ/T 196—2025 §10.2.5.1", (360, 580))
     add(f"{c_haz}.1.3", "建设施工期及异常检维修状态职业病危害因素识别", 3, "deterministic_prose", "GBZ/T 196—2025 §10.2.5.1")
-    add(f"{c_haz}.2", "职业病危害因素健康效应分析", 2, "llm_guided", "GBZ/T 196—2025 §10.2.5.2", (260, 440))
+    add(f"{c_haz}.2", "职业病危害因素健康效应分析", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.5.2", (260, 440))
     add(f"{c_haz}.3", "职业接触限值", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.5.2")
     add(f"{c_haz}.4", "职业病危害程度及各岗位接触水平预测评价", 2, "llm_guided", "GBZ/T 196—2025 §10.2.5.3", (580, 920))
     ch += 1
@@ -134,22 +134,22 @@ def build_pre_eval_sections(graph: CanonicalProjectGraph) -> list[SectionDefinit
     c_emg = str(ch)
     add(c_emg, "应急救援措施的分析与评价", 1, "container_only", "GBZ/T 196—2025 §10.2.7")
     add(f"{c_emg}.1", "气体检测报警联锁、冲淋洗眼、事故通风与应急救援体系分析", 2, "llm_guided", "GBZ/T 196—2025 §10.2.7", (460, 760))
-    add(f"{c_emg}.2", "应急救援措施符合性与合理性评价", 2, "llm_guided", "GBZ/T 196—2025 §10.2.7", (160, 300))
+    add(f"{c_emg}.2", "应急救援措施符合性与合理性评价", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.7", (160, 300))
     ch += 1
 
     # ==================== 第 8 章 个人使用的职业病防护用品的分析与评价 ====================
     c_ppe = str(ch)
     add(c_ppe, "个人使用的职业病防护用品的分析与评价", 1, "container_only", "GBZ/T 196—2025 §10.2.8")
-    add(f"{c_ppe}.1", "各接害岗位个体防护装备（PPE）选型与配备分析", 2, "llm_guided", "GBZ/T 196—2025 §10.2.8", (340, 560))
-    add(f"{c_ppe}.2", "个人使用的职业病防护用品符合性评价", 2, "llm_guided", "GBZ/T 196—2025 §10.2.8", (160, 300))
+    add(f"{c_ppe}.1", "各接害岗位个体防护装备（PPE）选型与配备分析", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.8", (340, 560))
+    add(f"{c_ppe}.2", "个人使用的职业病防护用品符合性评价", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.8", (160, 300))
     ch += 1
 
     # ==================== 第 9 章 职业卫生管理的分析与评价 ====================
     c_mgmt = str(ch)
     add(c_mgmt, "职业卫生管理的分析与评价", 1, "container_only", "GBZ/T 196—2025 §10.2.9")
-    add(f"{c_mgmt}.1", "职业卫生管理组织、规章制度与警示告知符合性评价", 2, "llm_guided", "GBZ/T 196—2025 §10.2.9", (380, 620))
-    add(f"{c_mgmt}.2", "职业健康监护计划分析与评价", 2, "llm_guided", "GBZ/T 196—2025 §10.2.9", (280, 460))
-    add(f"{c_mgmt}.3", "职业病防治专项经费概算分析与评价", 2, "llm_guided", "GBZ/T 196—2025 §10.2.9", (240, 400))
+    add(f"{c_mgmt}.1", "职业卫生管理组织、规章制度与警示告知符合性评价", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.9", (380, 620))
+    add(f"{c_mgmt}.2", "职业健康监护计划分析与评价", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.9", (280, 460))
+    add(f"{c_mgmt}.3", "职业病防治专项经费概算分析与评价", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.9", (240, 400))
     ch += 1
 
     # ==================== 第 10 章 职业病危害关键控制点分析 ====================
@@ -162,8 +162,8 @@ def build_pre_eval_sections(graph: CanonicalProjectGraph) -> list[SectionDefinit
     c_adv = str(ch)
     add(c_adv, "职业病防治措施的补充建议", 1, "container_only", "GBZ/T 196—2025 §10.2.11")
     add(f"{c_adv}.1", "职业病防护设施“三同时”后续阶段履职建议", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.11")
-    add(f"{c_adv}.2", "工程防护设施与建筑卫生学深化设计补充建议", 2, "llm_guided", "GBZ/T 196—2025 §10.2.11", (450, 750))
-    add(f"{c_adv}.3", "个体防护、职业卫生培训与工作场所警示标识建议", 2, "llm_guided", "GBZ/T 196—2025 §10.2.11", (320, 520))
+    add(f"{c_adv}.2", "工程防护设施与建筑卫生学深化设计补充建议", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.11", (450, 750))
+    add(f"{c_adv}.3", "个体防护、职业卫生培训与工作场所警示标识建议", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.11", (320, 520))
     add(f"{c_adv}.4", "职业健康监护与工作场所日常监测管理建议", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.11")
     add(f"{c_adv}.5", "受限空间与检维修特殊作业专项防护措施建议", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.11")
     add(f"{c_adv}.6", "建设施工期施工单位与监理单位职业病防治建议", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.11")
@@ -172,6 +172,6 @@ def build_pre_eval_sections(graph: CanonicalProjectGraph) -> list[SectionDefinit
     # ==================== 第 12 章 结论与建议 ====================
     c_con = str(ch)
     add(c_con, "结论与建议", 1, "container_only", "GBZ/T 196—2025 §10.2.12")
-    add(f"{c_con}.1", "建设项目职业病危害预评价分项与综合结论", 2, "llm_guided", "GBZ/T 196—2025 §10.2.12", (650, 1000))
+    add(f"{c_con}.1", "建设项目职业病危害预评价分项与综合结论", 2, "deterministic_prose", "GBZ/T 196—2025 §10.2.12", (650, 1000))
 
     return secs

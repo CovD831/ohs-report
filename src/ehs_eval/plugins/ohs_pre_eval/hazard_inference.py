@@ -1071,14 +1071,30 @@ def infer_hidden_hazard_radar(
             auto_include=_has_monitoring_evidence("硫酸及三氧化硫"),
         )
 
-    has_combustion_heat = any(k in util_bldg_eq for k in ("锅炉", "RTO", "焚烧炉", "燃气导热油", "热风炉"))
+    has_own_rto = any(
+        k in f"{equip_blob} {pf_blob_str} {pl_blob_str}"
+        for pf_blob_str in (" ".join(f"{pf.category} {pf.name}" for pf in graph.protection_facilities),)
+        for pl_blob_str in (" ".join(f"{pl.name} {pl.process_overview}" for pl in graph.process_lines),)
+        for k in ("RTO", "RRTO", "焚烧炉", "蓄热", "催化燃烧")
+    )
+    own_non_rto = bool(graph.protection_facilities or graph.equipment) and any(
+        k in f"{' '.join(pf.name for pf in graph.protection_facilities)} {' '.join(pl.process_overview for pl in graph.process_lines)}"
+        for k in ("活性炭", "冷凝", "喷淋", "水洗", "碱洗", "袋式除尘", "布袋")
+    ) and not has_own_rto
+    comb_src_blob = f"{bldg_blob} {equip_blob} {unit_blob}" + ("" if own_non_rto else f" {util_blob}")
+    has_combustion_heat = any(k in comb_src_blob for k in ("锅炉", "RTO", "焚烧炉", "燃气导热油", "热风炉"))
     has_thermal_oil = any(k in util_bldg_eq for k in ("导热油", "模温机", "热媒炉"))
     if has_combustion_heat or has_thermal_oil:
+        heat_ev = (
+            "公辅/热媒系统含导热油炉、模温机或锅炉焚烧加热装置"
+            if own_non_rto
+            else "公辅/热媒系统含导热油炉、模温机、锅炉或 RTO 焚烧加热装置"
+        )
         _emit(
             "高温",
             "物理因素",
             RADAR_GROUP_UTILITY,
-            "公辅/热媒系统含导热油炉、模温机、锅炉或 RTO 焚烧加热装置",
+            heat_ev,
             auto_include=True,
         )
     if has_combustion_heat:

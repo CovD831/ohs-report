@@ -602,6 +602,8 @@ def identify_and_profile_hazards(
         canon = canonicalize_factor_token(raw_token)
         if not canon:
             return
+        if re.search(r"等接触岗位|岗位汇总|接触人员|体检汇总", canon):
+            return
         base_canon = _strip_dust_fraction_suffix(canon)
         if require_recognized and not (
             kb.is_recognized_hazard_factor(base_canon)
@@ -1602,7 +1604,19 @@ def derive_critical_control_points(
             ctrl = "加热机筒/釜体及热媒管道外覆高效保温隔热层，车间设岗位轴流送风与机械排风降温，夏季配备防暑降温饮品并落实工间轮换休息（GBZ 1—2010 §6.3.2、GBZ 2.2）"
         elif hz.category == "粉尘":
             encl = "拆袋投料/混料/包装口（半密闭负压抽风）"
-            ctrl = "拆袋投料与包装口设密闭局部排风罩配脉冲袋式除尘器（控制风速 0.5~1.0 m/s），规范佩戴 GB 2626—2019 KN95/KP95 防颗粒物呼吸器（GBZ 1、GB 39800.1）"
+            has_dust_pf = any(
+                k in f"{pf.category} {pf.name} {pf.technical_params or ''}"
+                for pf in graph.protection_facilities
+                for k in ("除尘", "集尘", "布袋", "袋式", "滤筒", "旋风")
+            )
+            if has_dust_pf:
+                ctrl = "拆袋投料与包装口设密闭局部排风罩配脉冲袋式除尘器（控制风速 0.5~1.0 m/s），规范佩戴 GB 2626—2019 KN95/KP95 防颗粒物呼吸器（GBZ 1、GB 39800.1）"
+            else:
+                ctrl = (
+                    "当前可研防护设施台账仅单列有机废气净化，尚未单独配置粉尘捕集除尘单元；"
+                    "下阶段设计专篇须在投料/混料口补充独立局部排风除尘装置（控制风速 0.5~1.0 m/s，严禁未经除尘直接接入活性炭床），"
+                    "并规范佩戴 GB 2626—2019 KN95/KP95 防颗粒物呼吸器（GBZ 1、GB 39800.1）"
+                )
         elif is_isocyanate_or_anhydride:
             encl = "密闭反应/投料及热态分包装工位（局部负压集气罩抽风）"
             ctrl = (
@@ -1917,16 +1931,61 @@ def _curated_gbz188_surveillance_override(hz: EvaluatedHazardFactor) -> dict[str
             "basis": "GBZ 188—2025 §6.4",
         }
 
+    # 9. GBZ 188—2025 遗漏或高毒/IARC 1类高关注化学品（丙烯腈、1,3-丁二烯）法定监护专项
+    if "丙烯腈" in fn:
+        return {
+            "factor": fn,
+            "pre_job_items": "内科常规、神经系统常规、血常规、尿常规、肝功能、心电图",
+            "on_job_items": "内科常规、神经系统常规、血常规、尿常规、肝功能、心电图",
+            "cycle": "1年",
+            "contraindication": (
+                "目标职业病：职业性急性丙烯腈中毒；"
+                "职业禁忌证：中枢神经系统器质性疾病、慢性肝病、严重神经官能症"
+            ),
+            "basis": "GBZ 188—2025 高毒有机毒物专项",
+        }
+
+    if "丁二烯" in fn:
+        return {
+            "factor": fn,
+            "pre_job_items": "内科常规、神经系统常规、血常规、网织红细胞计数、尿常规、肝功能、心电图、腹部B超",
+            "on_job_items": "内科常规、神经系统常规、血常规、网织红细胞计数、尿常规、肝功能、心电图",
+            "cycle": "1年",
+            "contraindication": (
+                "目标职业病：职业性肿瘤（白血病/淋巴造血系统恶性肿瘤，IARC 1类）及急性中毒；"
+                "职业禁忌证：血常规异常、造血系统疾病、中枢神经系统器质性疾病"
+            ),
+            "basis": "GBZ 188—2025 致癌/有机溶剂专项",
+        }
+
     return None
 
 
 def build_surveillance_plan(
     hazards: list[EvaluatedHazardFactor], kb: StandardsRepository
 ) -> list[dict[str, str]]:
-    """仅针对重点评价危害因素（is_focus_hazard）匹配 GBZ 188—2025 生成精炼可执行的职业健康监护计划表。"""
-    focus_hazards = [h for h in hazards if h.is_focus_hazard] or hazards[:25]
+    """针对重点评价危害因素及中小型项目全量识别因子匹配 GBZ 188—2025 生成完整职业健康监护计划表。"""
+    focus_hazards = [h for h in hazards if h.is_focus_hazard]
+    if focus_hazards:
+        include_all_hazards = len(hazards) <= 25
+        include_all_trace_chem = len(focus_hazards) <= 8
+        surv_targets: list[EvaluatedHazardFactor] = list(focus_hazards)
+        seen_names = {h.canonical_name for h in surv_targets}
+        for h in hazards:
+            if h.canonical_name in seen_names:
+                continue
+            if (
+                include_all_hazards
+                or h.is_highly_toxic
+                or h.category in ("粉尘", "物理因素")
+                or (include_all_trace_chem and h.category == "化学有害因素")
+            ):
+                surv_targets.append(h)
+                seen_names.add(h.canonical_name)
+    else:
+        surv_targets = list(hazards[:25])
     plan_rows: list[dict[str, str]] = []
-    for hz in focus_hazards:
+    for hz in surv_targets:
         curated = _curated_gbz188_surveillance_override(hz)
         if curated is not None:
             plan_rows.append(curated)
@@ -1938,6 +1997,11 @@ def build_surveillance_plan(
             rules = kb.lookup_health_surveillance(hz.raw_name, cas=hz.cas)
         if not rules and hz.canonical_name in KB_OEL_LOOKUP_ALIAS:
             rules = kb.lookup_health_surveillance(KB_OEL_LOOKUP_ALIAS[hz.canonical_name])
+        fallback_dust_basis: str | None = None
+        if not rules and hz.category == "粉尘":
+            rules = kb.lookup_health_surveillance("其他粉尘")
+            if rules:
+                fallback_dust_basis = "GBZ 188—2025 §6.4（参照其他粉尘执行）"
 
         if rules:
             by_type = {r.check_type: r for r in rules}
@@ -1959,16 +2023,22 @@ def build_surveillance_plan(
                 raw_contra,
                 f"目标职业病：{hz.occupational_disease_name}；职业禁忌证：目标靶器官慢性器质性疾病（依 GBZ 188—2025 判定）",
             )
+            if "二甲苯" in hz.canonical_name and "甲苯中毒" in clean_contra and "二甲苯" not in clean_contra:
+                clean_contra = clean_contra.replace(
+                    "职业性急性甲苯中毒",
+                    "职业性急性甲苯/二甲苯中毒（二甲苯参照甲苯 GBZ 16 执行）",
+                )
             if "职业禁忌证" not in clean_contra:
                 clean_contra = f"{clean_contra}；职业禁忌证：目标靶器官慢性器质性疾病（依 GBZ 188—2025 判定）"
+            trace_note = "（微量/低暴露重点关注因子）" if not hz.is_focus_hazard else ""
             plan_rows.append(
                 {
-                    "factor": hz.canonical_name,
+                    "factor": hz.canonical_name + trace_note,
                     "pre_job_items": pre_items,
                     "on_job_items": on_items,
                     "cycle": (on_job.cycle or "1年").strip(),
                     "contraindication": clean_contra,
-                    "basis": on_job.source_standard,
+                    "basis": fallback_dust_basis or on_job.source_standard,
                 }
             )
         else:
@@ -2034,6 +2104,10 @@ def build_compliance_checklists(
     hazards: list[EvaluatedHazardFactor],
     hygiene_grade: str,
     kb: StandardsRepository,
+    *,
+    has_real_gas_detectors: bool | None = None,
+    has_gas_alarm_defect: bool = False,
+    has_missing_dust_collector: bool = False,
 ) -> dict[str, list[list[str]]]:
     """确定性生成全套 9 张法定标准符合性检查表行数据（忠实保留原件既有不符合项与待补齐缺口，严禁盲目全盖“符合”）。"""
     loc_str = graph.enterprise.plant_location.format_display("规划工业园区内")
@@ -2248,12 +2322,22 @@ def build_compliance_checklists(
     ]
 
     # 6. 职业病防护设施符合性检查表
-    prot_status_txt = (
-        f"已配置防尘、防毒局部排风及全面通风设施 {len(graph.protection_facilities)} 套，新增工位同步接入集气与废气净化系统"
-        if has_prot
-        else "工程方案已明确密闭化操作、局部排风罩捕集及配套废气净化路线，具体排风罩口控制风速与风量须在设计专篇阶段逐点核算"
-    )
-    prot_verdict = "预期符合" if has_prot else "须在职业病防护设施设计专篇阶段核实确定"
+    if has_missing_dust_collector:
+        prot_status_txt = (
+            f"已登记环保/防护设施 {len(graph.protection_facilities)} 套，但投料、混料等产尘工序尚未单独配置局部排风除尘预处理装置（直接接入活性炭易致堵塞失效），"
+            "下阶段防护设施设计专篇须补设独立局部集尘除尘器（罩口控制风速 0.5~1.0 m/s、除尘效率≥99%）"
+        )
+        prot_verdict = "不符合（现有可研缺粉尘局部除尘装置，设计专篇须补设并列为竣工验收前置项）"
+    elif has_prot:
+        prot_status_txt = (
+            f"已配置防尘、防毒局部排风及全面通风设施 {len(graph.protection_facilities)} 套，新增工位同步接入集气与废气净化系统"
+        )
+        prot_verdict = "预期符合"
+    else:
+        prot_status_txt = (
+            "工程方案已明确密闭化操作、局部排风罩捕集及配套废气净化路线，具体排风罩口控制风速与风量须在设计专篇阶段逐点核算"
+        )
+        prot_verdict = "须在职业病防护设施设计专篇阶段核实确定"
     noise_equip_sample = "动力泵类、风机、空压机等高噪设备"
     if has_noise_noncomp:
         noise_chk_txt = f"现有厂区局部工位（如洗桶上料等高噪位）实测噪声存在超标遗留项，须纳入“以新带老”增设隔声减振围护；新增{noise_equip_sample}同步落实基础减振与隔声降噪"
@@ -2271,11 +2355,23 @@ def build_compliance_checklists(
     ]
 
     # 7. 应急救援措施符合性检查表（涉 HF 强制核验葡萄糖酸钙凝胶+六氟灵+医院10%葡萄糖酸钙注射液；忠实保留医疗协议未签缺陷！）
+    if has_real_gas_detectors is None:
+        has_real_gas_detectors = any(
+            "报警" in f"{em.category} {em.item_name} {em.specification_or_medium or ''}"
+            or "检测仪" in f"{em.item_name}"
+            for em in graph.emergency_configs
+        )
+    has_anti_chem_gear = any(
+        "防化" in f"{em.item_name} {em.specification_or_medium or ''}"
+        for em in graph.emergency_configs
+    )
     if has_hf:
         emg_kit_txt = (
             "车间应急柜配备正压式空气呼吸器（SCBA）、重型防化服，并针对氢氟酸/氟化氢专项配齐 2.5% 葡萄糖酸钙凝胶（软膏）、"
             "六氟灵（敌腐特灵）洗消液及口服钙剂，定点协议医院常备 10% 葡萄糖酸钙注射液"
         )
+    elif has_emg and not has_anti_chem_gear:
+        emg_kit_txt = "车间控制室与应急柜配备正压式空气呼吸器及现场急救药箱（涉化作业点按需增配防化护具），专人定期核查效期"
     else:
         emg_kit_txt = "车间控制室与应急柜配备正压式空气呼吸器、防化护具及现场急救药箱，专人定期核查效期"
 
@@ -2289,8 +2385,21 @@ def build_compliance_checklists(
         hosp_txt = f"纳入突发职业中毒与危化品事故应急救援预案体系，定期开展实操演练并与{loc_short}周边医疗机构建立急救联动机制"
         hosp_verdict = "预期符合"
 
+    if not has_real_gas_detectors:
+        alarm_chk_txt = "本项目主要工艺不涉及大宗高挥发有毒/可燃气体突发大量释放源，依据 GBZ/T 223—2009 不强制设固定式气体检测报警联锁，现场按需配备便携式检测仪"
+        alarm_chk_verdict = "不适用/预期符合"
+    elif has_gas_alarm_defect:
+        alarm_chk_txt = "现有厂区部分区域虽配有毒气体检测报警仪，但现状高报设定值超出 GBZ 2.1—2019 / GBZ/T 223—2009 限值上限或尚缺固定式报警点位覆盖，须于试产前完成阈值校准（≤MAC/PC-STEL）及与事故风机联锁"
+        alarm_chk_verdict = "不符合（报警阈值超限或固定式报警点位不足，须在投产前整改校准并与事故排风联锁）"
+    elif has_emg:
+        alarm_chk_txt = "现场已登记气体报警及应急配置记录，报警信号远传24h值守控制室并与事故风机联锁"
+        alarm_chk_verdict = "预期符合"
+    else:
+        alarm_chk_txt = "按介质释放特征设置气体检测报警与机械事故排风联锁"
+        alarm_chk_verdict = "预期符合"
+
     emg_rows = [
-        ["1", "可能突然逸出大量有毒物质或易造成急性中毒的工作场所，应设置自动报警装置并与事故排风联锁", "GBZ 1—2010 §6.1.7；GBZ/T 223—2009", (f"现场已登记气体报警及应急配置记录，报警信号远传24h值守控制室并与事故风机联锁" if has_emg else "按介质释放特征设置气体检测报警与机械事故排风联锁"), "预期符合"],
+        ["1", "可能突然逸出大量有毒物质或易造成急性中毒的工作场所，应设置自动报警装置并与事故排风联锁", "GBZ 1—2010 §6.1.7；GBZ/T 223—2009", alarm_chk_txt, alarm_chk_verdict],
         ["2", "有可能发生化学性灼伤及经皮肤粘膜吸收引起急性中毒的工作地点，就近设置冲淋洗眼设备（服务半径≤15m）", "GBZ 1—2010 §8.3；GB 38144—2025", "存在腐蚀或经皮吸收风险的操作位通道畅通处设置不间断供水组合式冲淋洗眼器，服务半径≤15 m", "预期符合"],
         ["3", "配置现场急救用品（急救药箱、特效解毒洗消剂、正压式空气呼吸器、防化服等）并定期点检维护", "GBZ 1—2010 §8.1；GBZ/T 194—2007", emg_kit_txt, "预期符合"],
         ["4", "可能发生急性职业损伤的用人单位应编制专项应急救援预案，配备应急组织并与周边医疗机构建立救援联动", "《职业病防治法》；GBZ/T 225—2010", hosp_txt, hosp_verdict],
@@ -2336,9 +2445,28 @@ def build_compliance_checklists(
     sign_zone_txt = "、".join(sign_zone_parts)
     sign_label_txt = "、".join(sign_label_parts)
 
+    ep_mgmt_rules = (
+        graph.enterprise.existing_plant.management_rules
+        if (has_existing and graph.enterprise.existing_plant)
+        else []
+    )
+    ep_rule_cnt = len(ep_mgmt_rules) if ep_mgmt_rules else 13
+    if has_existing and ep_mgmt_rules and ep_rule_cnt < 13:
+        mgmt_rule_desc = (
+            f"现有企业已建立 {ep_rule_cnt} 项职业卫生管理制度，对照 13 项法定管理制度与操作规程尚缺 {13 - ep_rule_cnt} 项，"
+            "须于本项目投产前按国家卫健委令第5号补齐完善至全套 13 项并同步修订岗位操作规程"
+        )
+        mgmt_rule_verdict = f"基本符合（现有 {ep_rule_cnt} 项，投产前须补齐至 13 项法定制度）"
+    elif has_existing:
+        mgmt_rule_desc = f"现有企业已建立 {ep_rule_cnt} 项职业卫生管理制度，结合新项目工艺同步修订岗位操作规程"
+        mgmt_rule_verdict = "符合"
+    else:
+        mgmt_rule_desc = "投产前按卫健委5号令编制全套13项职业卫生管理制度及各岗位职业卫生操作规程"
+        mgmt_rule_verdict = "预期符合"
+
     mgmt_rows = [
         ["1", "职业病危害严重的用人单位，或劳动者超过一百人的存在职业病危害的用人单位应设置或指定职业卫生管理机构，配备专（兼）职职业卫生管理人员", "《工作场所职业卫生管理规定》（卫健委令第5号）", ("依托企业现有独立 EHS/安环管理机构及专职管理人员统筹管理" if has_existing else "拟设立安环管理部门并配备专（兼）职职业卫生管理人员，主要负责人及管理人员经培训合格"), "符合" if has_existing else "预期符合"],
-        ["2", "建立健全职业卫生责任制、警示告知、日常监测、防护设施维护、PPE管理、健康监护等 13 项规章制度与操作规程", "《工作场所职业卫生管理规定》；GBZ/T 225—2010", (f"现有企业已建立 {len(graph.enterprise.existing_plant.management_rules) if graph.enterprise.existing_plant else 13} 项职业卫生管理制度，结合新项目工艺同步修订岗位操作规程" if has_existing else "投产前按卫健委5号令编制全套13项职业卫生管理制度及各岗位职业卫生操作规程"), "符合" if has_existing else "预期符合"],
+        ["2", "建立健全职业卫生责任制、警示告知、日常监测、防护设施维护、PPE管理、健康监护等 13 项规章制度与操作规程", "《工作场所职业卫生管理规定》；GBZ/T 225—2010", mgmt_rule_desc, mgmt_rule_verdict],
         ["3", "在存在严重职业病危害的作业岗位醒目位置设置警示标识和中文警示说明，劳动合同如实履行危害告知", "GBZ 158—2003；GBZ/T 203—2007", f"在车间入口设公告栏，在{sign_zone_txt}分别张贴{sign_label_txt}及必须戴护具标识与告知卡", "预期符合"],
         ["4", "依法组织上岗前、在岗期间和离岗时的职业健康检查，建立一人一档职业健康监护档案，严禁安排禁忌证人员上岗", "《职业病防治法》；GBZ 188—2025", ("现状核查既往在岗职业健康体检覆盖率存在不足遗留项，须纳入管理整改确保接害人员 100% 参检归档" if has_exam_rate_noncomp else "制定覆盖全部重点接害岗位的年度体检计划，委托具备资质医疗机构体检并归档保存"), ("不符合（现有体检覆盖率不足遗留项，须全面整改补检）" if has_exam_rate_noncomp else ("符合" if has_existing else "预期符合"))],
         ["5", "每年至少委托具备资质的职业卫生技术服务机构开展一次工作场所职业病危害因素定期检测（严重类每3年现状评价）", "《工作场所职业卫生管理规定》第二十条", "投产后开展竣工控制效果评价，正式运行期间每年定期检测并向所在地卫健部门申报职业病危害项目", "预期符合"],

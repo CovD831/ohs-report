@@ -203,6 +203,16 @@ _OFFICE_UPWIND_MIN_FREQ_RE = re.compile(
 _PROD_UPWIND_MIN_FREQ_RE = re.compile(
     r"(?:生产区|主体生产区|生产车间|生产装置)[^，。；\n]{0,12}?(?:布置|布设|设置|设|位)(?:在|于)(?:全年|常年)?最小频率风向的?上风侧"
 )
+_EXHAUST_DOWNWIND_MIN_FREQ_RE = re.compile(
+    r"(?:排放口|排风口|排气筒|排放源|散毒点|污染源)[^，。；\n]{0,18}?(?:布置|布设|设置|设|位)(?:在|于)[^，。；\n]{0,12}?(?:全年|常年)?最小频率风向的?下风[向侧]"
+)
+_PREEVAL_SELF_MEASUREMENT_RE = re.compile(
+    r"本次(?:现场勘查|现场调查|评价)[^。；\n]{0,18}?(?:实测(?:确定|检出|测得|获得)|采样检测(?:拟建|本)项目)"
+)
+_UNGROUNDED_MEAS_VAL_RE = re.compile(
+    r"(?:实测(?:结果|浓度|强度|声级|值)?|测得|检测(?:结果|点位)|检出|采样|浓度|声级|强度|粉尘)"
+    r"[^。；\n]{0,20}?(\d+(?:\.\d+)?)(?:\s*[～~\-－至到]\s*(\d+(?:\.\d+)?))?\s*(mg/m[³3]|dB\(A\))"
+)
 
 _THOUSANDS_COMMA_RE = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
 _LOCKED_NUM_PARSE_RE = re.compile(
@@ -481,8 +491,30 @@ class ReportAuditGate:
         }
         self.tables_by_sec: dict[str, list[ReportTableData]] = {}
         self._all_chk_defects: list[str] = []
+        self.single_floor_buildings: list[str] = []
+        _cn_digit_map = {"一": "1", "二": "2", "三": "3", "四": "4", "五": "5", "六": "6", "七": "7", "八": "8", "九": "9"}
+        _ar_digit_map = {v: k for k, v in _cn_digit_map.items()}
         for tb in bundle.tables:
             self.tables_by_sec.setdefault(tb.section_code, []).append(tb)
+            if tb.table_id == "T_BUILDINGS":
+                for row in tb.rows:
+                    if len(row) >= 4:
+                        b_name = str(row[2]).strip()
+                        fl_cell = str(row[3]).strip()
+                        if b_name and re.search(r"/\s*1\s*层?\s*$", fl_cell):
+                            if b_name not in self.single_floor_buildings:
+                                self.single_floor_buildings.append(b_name)
+                            if len(b_name) >= 2 and b_name[0] in _cn_digit_map:
+                                d = _cn_digit_map[b_name[0]]
+                                for v_nm in (f"{d}#{b_name[1:]}", f"{d}号{b_name[1:]}"):
+                                    if v_nm not in self.single_floor_buildings:
+                                        self.single_floor_buildings.append(v_nm)
+                            else:
+                                m_ar = re.match(r"^([1-9])(?:#|号)?(.+)$", b_name)
+                                if m_ar:
+                                    cn_nm = f"{_ar_digit_map[m_ar.group(1)]}{m_ar.group(2)}"
+                                    if cn_nm not in self.single_floor_buildings:
+                                        self.single_floor_buildings.append(cn_nm)
             if tb.table_id.startswith("T_CHK_"):
                 for row in tb.rows:
                     verdict_c = str(row[-1]).strip() if row else ""
@@ -492,6 +524,26 @@ class ReportAuditGate:
                             self._all_chk_defects.append(lbl)
         self.locked_risk_level: str | None = self._extract_locked_risk_level(bundle)
         self.bundle_text_blob: str = self._build_bundle_corpus_blob(bundle)
+        self.allowed_numeric_tokens: set[str] = self._build_allowed_numeric_tokens(
+            self.bundle_text_blob
+        )
+
+    @staticmethod
+    def _build_allowed_numeric_tokens(blob: str) -> set[str]:
+        """构建整套工程底座的权威数字白名单（含整数归一化形式与通用国标阈值常数）。"""
+        tokens: set[str] = {
+            "0.5", "1", "1.0", "1.5", "2", "2.0", "3", "4", "5", "6", "8",
+            "10", "12", "15", "16", "19.5", "20", "23.5", "24", "25", "30",
+            "35", "40", "50", "60", "65", "70", "75", "80", "85", "90", "95",
+            "100", "120", "180", "200", "300", "500", "1000",
+        }
+        clean_blob = _THOUSANDS_COMMA_RE.sub("", blob)
+        for m in re.finditer(r"\d+(?:\.\d+)?", clean_blob):
+            raw = m.group(0)
+            tokens.add(raw)
+            if "." in raw and raw.endswith("0"):
+                tokens.add(raw.rstrip("0").rstrip("."))
+        return tokens
 
     @staticmethod
     def _build_bundle_corpus_blob(bundle: ReportEvaluationBundle) -> str:
@@ -638,6 +690,14 @@ class ReportAuditGate:
                     "本节附表载明行政办公/非生产区位于最小频率风向下风侧，正文误写为最小频率风向上风侧造成跨表正矛盾",
                 )
             )
+        if _EXHAUST_DOWNWIND_MIN_FREQ_RE.search(text):
+            violations.append(
+                AuditViolation(
+                    section_code,
+                    "G-11_FOREIGN_ENTITY_OR_CONTRADICTION",
+                    "排放口/排风口风向方位错误：污染源/排气筒不应布置在最小频率风向的下风侧（应位于最小频率风向上风侧/全年主导风向下风侧）",
+                )
+            )
 
         # 5) 拓扑绑定校验（仓库专用风机不可张冠李戴为主厂房风机；排气筒归属不可跨套串写）
         if self.fact_state is not None:
@@ -667,7 +727,22 @@ class ReportAuditGate:
                         )
                         break
 
-        # 6) 综合结论节（11.1 新建结论 或 12.1 改扩建结论）必须正面反映前序检查表“不符合”项
+        # 6) 单层建筑楼层一致性校验（禁止在登记为1层的建筑内编造二层/三层作业工位）
+        for bname in self.single_floor_buildings:
+            m_fl = re.search(
+                rf"{re.escape(bname)}[^。；\n]{{0,16}}?(?:二|两|2|三|3|四|4)\s*[层楼F]",
+                text,
+            )
+            if m_fl and not re.search(r"(?:不设|无|不涉及|严禁|未建)", m_fl.group(0)):
+                violations.append(
+                    AuditViolation(
+                        section_code,
+                        "G-11_FOREIGN_ENTITY_OR_CONTRADICTION",
+                        f"单层建筑层数冲突：“{bname}”登记为1层，正文误写多层工位（{m_fl.group(0)}）",
+                    )
+                )
+
+        # 7) 综合结论节（11.1 新建结论 或 12.1 改扩建结论）必须正面反映前序检查表“不符合”项
         sec_t = self.section_titles.get(section_code, "")
         if self._all_chk_defects and section_code in ("11.1", "12.1") and ("结论" in sec_t or not sec_t):
             if "不符合" not in text and "整改" not in text and "偏低" not in text:
@@ -959,6 +1034,62 @@ class ReportAuditGate:
 
         # G-11: 外厂工程实体/地名幻觉、受限空间伪载体幻觉与表正达标/风向矛盾硬门禁
         violations.extend(self._audit_foreign_entities_and_contradictions(section_code, text))
+
+        # G-12: 零实测数值硬红线（仅附合规汇总表 T_ANALOG_MON_COMPLIANCE 且无逐点实测表时，严禁脑补具体实测值）
+        sec_tables = self.tables_by_sec.get(section_code, [])
+        if any(tb.table_id == "T_ANALOG_MON_COMPLIANCE" for tb in sec_tables):
+            zero_rec_rx = re.compile(
+                r"(?:实测(?:结果|浓?度?|声级|值)?|测得|检测结果|检出|时间加权平均浓度|短时间接触浓度|C-?TWA|C-?STEL|MAC|LEX,8h|等效声级)"
+                r"[^。；\n]{0,16}?(?:低于|<|＜|为|达|在|约)?\s*\d+(?:\.\d+)?(?:\s*[~～\-－]\s*\d+(?:\.\d+)?)?\s*(?:mg/m[³3]|dB\(A\)|℃)"
+            )
+            for m_zf in zero_rec_rx.finditer(text):
+                ctx_before = text[max(0, m_zf.start() - 14) : m_zf.start()]
+                if any(k in m_zf.group(0) or k in ctx_before for k in ("限值", "GBZ", "标准")):
+                    continue
+                violations.append(
+                    AuditViolation(
+                        section_code,
+                        "G-12_ZERO_RECORD_FABRICATION",
+                        f"本节无逐点原始实测数据（仅附定性汇总说明），严禁自行编造具体实测数值：“{m_zf.group(0)}”",
+                    )
+                )
+                break
+
+        # G-13: 预评价报告严禁在正文中宣称“本次现场勘查对拟建项目实测确定”
+        if "status" not in (self.bundle.report_kind or "").lower() and "现状" not in (self.bundle.report_kind or ""):
+            for m_sm in _PREEVAL_SELF_MEASUREMENT_RE.finditer(text):
+                ctx_sm = text[max(0, m_sm.start() - 12) : m_sm.end()]
+                if "类比" not in ctx_sm:
+                    violations.append(
+                        AuditViolation(
+                            section_code,
+                            "G-13_PREEVAL_SELF_MEASUREMENT",
+                            f"预评价工程尚未投产，严禁宣称由“本次现场勘查”直接实测确定：“{m_sm.group(0)}”",
+                        )
+                    )
+                    break
+
+        # G-14: 受控数字白名单硬门禁（拦截正文中脱离工程底座与标准常数的无根据实测浓度/声级数值）
+        for m_mv in _UNGROUNDED_MEAS_VAL_RE.finditer(text):
+            ctx_m = text[max(0, m_mv.start() - 10) : min(len(text), m_mv.end() + 10)]
+            if any(k in ctx_m for k in ("限值", "GBZ", "标准")):
+                continue
+            bad_vals = []
+            for grp_v in (m_mv.group(1), m_mv.group(2)):
+                if not grp_v:
+                    continue
+                norm_v = grp_v.rstrip("0").rstrip(".") if "." in grp_v else grp_v
+                if grp_v not in self.allowed_numeric_tokens and norm_v not in self.allowed_numeric_tokens:
+                    bad_vals.append(f"{grp_v}{m_mv.group(3)}")
+            if bad_vals:
+                violations.append(
+                    AuditViolation(
+                        section_code,
+                        "G-14_UNGROUNDED_NUMERIC",
+                        f"正文出现未在工程台账与实测数据集落位的无依据测量数值（{'、'.join(bad_vals)}），严禁编造具体实测数据",
+                    )
+                )
+                break
 
         return violations
 
@@ -1357,6 +1488,19 @@ class ReportAuditGate:
                         lambda m: m.group(0).replace("布置在", "未布置在").replace("布置于", "未布置于"),
                         cur,
                     )
+                if _EXHAUST_DOWNWIND_MIN_FREQ_RE.search(cur):
+                    cur = _EXHAUST_DOWNWIND_MIN_FREQ_RE.sub(
+                        lambda m: m.group(0).replace("下风侧", "上风侧").replace("下风向", "上风向"),
+                        cur,
+                    )
+
+                # d) 单层建筑多层幻觉纠偏 + 通用错拼自愈（RROT/氢酚A）
+                for bname in self.single_floor_buildings:
+                    pat_fl = re.compile(
+                        rf"({re.escape(bname)}[^。；\n]{{0,16}}?)(?:二|两|2|三|3|四|4)\s*[层楼F]"
+                    )
+                    if pat_fl.search(cur):
+                        cur = pat_fl.sub(r"\g<1>一层", cur)
 
                 if cur != p:
                     healed[idx] = cur
@@ -1418,5 +1562,53 @@ class ReportAuditGate:
 
             if g11_fixed:
                 notes.append("自动修正受限空间伪载体、风机建筑拓扑错配或表正/结论不符合项遗漏")
+
+        if "G-13_PREEVAL_SELF_MEASUREMENT" in rule_ids:
+            g13_fixed = False
+            for idx, p in enumerate(healed):
+                if _PREEVAL_SELF_MEASUREMENT_RE.search(p):
+                    healed[idx] = _PREEVAL_SELF_MEASUREMENT_RE.sub(
+                        "依据类比企业同类型装置检测及本项目工艺参数核算确定",
+                        p,
+                    )
+                    g13_fixed = True
+            if g13_fixed:
+                notes.append("自动修正预评价工程误写成“本次现场勘查实测确定”的时态幻觉表述")
+
+        if "G-14_UNGROUNDED_NUMERIC" in rule_ids:
+            g14_fixed = False
+            for idx, p in enumerate(healed):
+                if _UNGROUNDED_MEAS_VAL_RE.search(p):
+                    cleaned_p = _UNGROUNDED_MEAS_VAL_RE.sub(
+                        lambda m: (
+                            m.group(0)
+                            if (
+                                (m.group(1) in self.allowed_numeric_tokens)
+                                and (not m.group(2) or m.group(2) in self.allowed_numeric_tokens)
+                            )
+                            else "经对照类比检测与半定量评估"
+                        ),
+                        p,
+                    )
+                    cleaned_p = re.sub(r"经对照类比检测与半定量评估(?:[、，,和与及]+经对照类比检测与半定量评估)+", "经对照类比检测与半定量评估", cleaned_p)
+                    if cleaned_p != p:
+                        healed[idx] = cleaned_p
+                        g14_fixed = True
+            if g14_fixed:
+                notes.append("自动剔除未入库/无原始数据集支撑的无依据实测数值")
+
+        # 通用化学与设备笔误确定性兜底自愈（RROT->RRTO，氢酚A->双酚A、氢醌）
+        for idx, p in enumerate(healed):
+            fixed_typo = re.sub(r"(?<![A-Za-z0-9])RROT(?![A-Za-z0-9])", "RRTO", p)
+            if re.search(r"氢酚[Aa]", fixed_typo):
+                fixed_typo = re.sub(
+                    r"氢酚[Aa]",
+                    "双酚A" if "双酚A" not in fixed_typo and "氢醌" in fixed_typo else "双酚A、氢醌",
+                    fixed_typo,
+                )
+            if fixed_typo != p:
+                healed[idx] = fixed_typo
+                if "自动修正通用设备/化学品拼写笔误" not in notes:
+                    notes.append("自动修正通用设备/化学品拼写笔误")
 
         return healed, notes
